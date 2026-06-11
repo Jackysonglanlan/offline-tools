@@ -1,0 +1,279 @@
+html,
+body {
+    height: 100%;
+    margin: 0;
+}
+body {
+    background: #121212; /* Dark theme background */
+    color: rgba(255, 255, 255, 0.87); /* High-readability white text */
+    font-family: 'Roboto', 'Helvetica', 'Trebuchet MS1', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    /* Disable rubber-band effect on scroll. */
+    -ms-touch-action: none;
+
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+}
+.header {
+    background: #1f1f1f; /* Darker app-bar header */
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+    color: #fff;
+    font-size: 20px;
+    font-weight: 400;
+    padding: 0.65em;
+
+    -webkit-flex: 0 0 auto;
+    flex: 0 0 auto;
+}
+.topRight {
+    color: rgba(255, 255, 255, 0.7);
+    float: right;
+    font-size: 14px;
+    /* This aligns the link when directly next to the header. */
+    padding-top: 4px;
+}
+.topRight:hover,
+.topRight:focus {
+    color: rgb(255, 255, 255);
+}
+.io {
+    -webkit-flex: 1 1 auto;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+}
+.tile {
+    background: #1e1e1e; /* Elevated surface card color */
+    border-radius: 4px;
+    box-shadow:
+        0 4px 5px 0 rgba(0, 0, 0, 0.3),
+        0 1px 10px 0 rgba(0, 0, 0, 0.24),
+        0 2px 4px -1px rgba(0, 0, 0, 0.4);
+    margin: 2em;
+    /* When squished (mobile landscape), have a minimum standard of readability. */
+    min-height: 7em;
+
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex: 1 0 auto;
+    flex: 1 0 auto;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    width: 0;
+}
+/* Ensure there's not twice the padding when side-by-side. */
+#leftTile {
+    margin-right: 1em;
+}
+#rightTile {
+    margin-left: 1em;
+}
+.type {
+    border-bottom: 1px solid #333333; /* Darker separator border */
+    color: rgba(255, 255, 255, 0.87);
+    font-size: 18px;
+    font-weight: 500;
+    padding: 0.65em;
+
+    -webkit-flex: 0 0 auto;
+    flex: 0 0 auto;
+}
+.content {
+    font-family: monospace;
+    font-size: 14px;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    /* Margins must equal the total padding on children to ensure scrollbars stay flush. */
+    margin-bottom: 2em;
+    margin-right: 2em;
+    -webkit-flex: 1 1 auto;
+    flex: 1 1 auto;
+}
+.textarea {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.87);
+    border: none;
+    font-family: inherit;
+    font-size: inherit;
+    height: 100%;
+    margin: 0;
+    /* Workaround to improve experience on browsers without new flexbox. */
+    min-height: 3em;
+    outline: none;
+    overflow: auto;
+    /* This padding must match the imagearea's padding. */
+    padding: 1em;
+    position: absolute;
+    resize: none;
+    width: 100%;
+}
+.textarea[readonly],
+.textarea[readonly='readonly'] {
+    background: #1e1e1e;
+    color: rgba(255, 255, 255, 0.54);
+}
+.hidden {
+    display: none;
+}
+.errorSource {
+    background-color: #2c1a1d; /* Desaturated dark red error background */
+    color: rgba(255, 255, 255, 0.6);
+}
+.errorDestination {
+    color: rgba(255, 255, 255, 0.6);
+}
+.imagearea {
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    font-family: inherit;
+    font-size: inherit;
+    height: 100%;
+    /* Workaround to improve experience on browsers without new flexbox. */
+    min-height: 3em;
+    margin: 0;
+    overflow: auto;
+    /* This padding must match the textarea's padding. */
+    padding: 1em;
+    position: absolute;
+    width: 100%;
+}
+/* Custom upload button to workaround multiple cross-browser issues. */
+/* The basic approach is to hide an upload control on top of a button image. */
+.customUpload {
+    bottom: 0;
+    height: 60px;
+    left: 0;
+    margin: auto;
+    overflow: hidden;
+    position: absolute;
+    right: 0;
+    top: 0;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    -webkit-user-select: none;
+    user-select: none;
+    width: 60px;
+}
+/* When an image is present, move button to the top-left. */
+.imagearea.containsImage .customUpload {
+    margin: 0;
+    position: relative;
+}
+.customUpload svg {
+    /* Adjusted dropshadows for dark backgrounds */
+    -webkit-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    height: 100%;
+    width: 100%;
+}
+.customUpload svg path {
+    fill: #2196f3;
+}
+.customUpload:hover svg path {
+    fill: #64b5f6; /* Lighter blue for better visibility on hover in dark mode */
+}
+.customUpload input {
+    cursor: pointer;
+    height: 200%;
+    left: 0;
+    opacity: 0;
+    position: absolute;
+    /* Disable blue glow on Chrome for Android due to cursor: pointer. */
+    -webkit-tap-highlight-color: transparent;
+    top: -100%;
+    width: 100%;
+    /* A filter on the svg will give it a stacking context, so ensure this stays on top. */
+    z-index: 99;
+}
+/* Drag and drop styles. */
+#leftTile .dragover {
+    background-color: #0d233a; /* Dark blue dragover state */
+}
+
+/* On small screens, stack the areas without margin. */
+@media (max-width: 1000px) {
+    .io {
+        -webkit-flex-direction: column;
+        flex-direction: column;
+    }
+    .tile {
+        border-radius: 0;
+        box-shadow: none;
+        margin: 0;
+
+        -webkit-flex: 1 0 auto;
+        flex: 1 0 auto;
+        height: 0;
+        width: 100%;
+    }
+    /* Remove side-by-side padding special-case. */
+    #leftTile {
+        margin-right: 0;
+    }
+    #rightTile {
+        margin-left: 0;
+    }
+    /* Workaround for crbug.com/586872 and Android 4.3 where the background is visible. */
+    body {
+        background: #121212;
+    }
+}
+
+/* Custom select box to workaround multiple cross-browser issues. */
+/* The basic idea is to stack an invisible select above custom text and a dropdown icon. */
+.customSelect {
+    border-bottom: 1px solid #333333;
+    display: inline-block;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+.customSelect svg {
+    display: inline-block;
+    height: 1em;
+    vertical-align: text-bottom;
+    width: 1em;
+    /* Hairline 2px adjustment just for aesthetics. */
+    margin-left: -2px;
+}
+.customSelect svg path {
+    fill: rgba(255, 255, 255, 0.87);
+}
+.customSelect select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    border: none;
+    box-shadow: none;
+    font: inherit;
+    /* Position at +/- 10% to increase hit-testable area. */
+    height: 120%;
+    left: -10%;
+    margin: 0;
+    opacity: 0;
+    padding: 0;
+    position: absolute;
+    top: -10%;
+    width: 120%;
+    background-color: #1e1e1e; /* Match container backgrounds */
+    color: rgba(255, 255, 255, 0.87);
+}
+.customSelect select:focus {
+    outline: none;
+}
+/* Custom focus support because we cannot use parent CSS selectors. */
+.customSelect#focused {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.87);
+}
