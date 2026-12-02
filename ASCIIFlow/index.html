@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="shortcut icon" sizes="196x196" href="/public/favicon.png" />
+  <link rel="shortcut icon" sizes="196x196" href="favicon.png" />
 
   <title>ASCIIFlow</title>
   <style>
@@ -185,7 +185,7 @@
     document.getElementById("logo-interstitial").style.display = "none";
   } else {
     window.localStorage.setItem("shownInterstitial", true);
-    window.setTimeout(function() {
+    window.setTimeout(() => {
       document.getElementById("logo-interstitial").style.display = "none";
     }, 3000);
   }
