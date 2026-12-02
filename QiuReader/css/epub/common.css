@@ -1,0 +1,67 @@
+::selection {
+  background: #00ad96;
+  color: #fff;
+}
+
+::-moz-selection {
+  background: #00ad96;
+  color: #fff;
+}
+
+/* annotation highlight */
+
+[class*='hl-'] {
+  color: #fff;
+}
+
+.hl-red {
+  background-color: #ffba84;
+}
+
+.hl-orange {
+  background-color: #e2943b;
+}
+
+.hl-yellow {
+  background-color: #f7c242;
+}
+
+.hl-green {
+  background-color: #86c166;
+}
+
+.hl-blue {
+  background-color: #33a6b8;
+}
+
+.hl-purple {
+  background-color: #8a6bbe;
+}
+
+[class*='line-'] {
+  border-bottom: 0.125em solid;
+}
+
+.line-red {
+  border-color: #ffba84;
+}
+
+.line-orange {
+  border-color: #e2943b;
+}
+
+.line-yellow {
+  border-color: #f7c242;
+}
+
+.line-green {
+  border-color: #86c166;
+}
+
+.line-blue {
+  border-color: #33a6b8;
+}
+
+.line-purple {
+  border-color: #8a6bbe;
+}

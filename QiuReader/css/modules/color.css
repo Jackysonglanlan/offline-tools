@@ -1,0 +1,64 @@
+/* color */
+.text-blue {
+  color: #1fb2ea;
+}
+
+.text-dark-blue {
+  color: #0470ba;
+}
+
+.text-green {
+  color: #b6efca;
+}
+
+.text-dark-green {
+  color: #7ee2cf;
+}
+
+.text-brown {
+  color: #b1a29c;
+}
+
+.text-dark-brown {
+  color: #a5938c;
+}
+
+.text-purple {
+  color: #9874b8;
+}
+
+.text-dark-purple {
+  color: #796095;
+}
+
+.text-orange {
+  color: #f5c28a;
+}
+
+.text-dark-orange {
+  color: #f5ad8a;
+}
+
+.bg-red {
+  background-color: #ffba84;
+}
+
+.bg-orange {
+  background-color: #e2943b;
+}
+
+.bg-yellow {
+  background-color: #f7c242;
+}
+
+.bg-green {
+  background-color: #86c166;
+}
+
+.bg-blue {
+  background-color: #33a6b8;
+}
+
+.bg-purple {
+  background-color: #8a6bbe;
+}

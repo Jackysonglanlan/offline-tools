@@ -1,0 +1,27 @@
+input[type='text'] {
+  font-size: 1rem;
+  padding: 0.35em 0.5em;
+  transition: 0.3s;
+}
+
+input[type='text']:focus {
+  background-color: #2c3822;
+  border: 1px solid #436457;
+  box-shadow: 0 0 8px 0 rgba(28, 186, 163, 0.35);
+}
+
+.input-group {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.input-group > label {
+  display: inline-block;
+  width: 20%;
+  margin-right: 1.5rem;
+  text-align: right;
+}
+
+.input-group > input {
+  width: 50%;
+}
