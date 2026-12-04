@@ -1,3 +1,4 @@
+<!-- biome-ignore-all lint/a11y/useButtonType: <explanation> -->
 <!DOCTYPE html>
 <html lang="en">
 
@@ -30,12 +31,13 @@
     <div class="main">
       <div class="toc-button">
         <svg viewBox="0 0 1490 1024" width="16" height="16">
+          <title>X</title>
           <path d="M0 65.163636C0 29.174747 29.084579 0 65.19808 0L1424.256465 0C1460.264401 0 1489.454545 29.247991 1489.454545 65.163636 1489.454545 101.152526 1460.369967 130.327273 1424.256465 130.327273L65.19808 130.327273C29.190144 130.327273 0 101.079282 0 65.163636L0 65.163636ZM0 512C0 476.01111 29.084579 446.836364 65.19808 446.836364L1424.256465 446.836364C1460.264401 446.836364 1489.454545 476.084354 1489.454545 512 1489.454545 547.98889 1460.369967 577.163636 1424.256465 577.163636L65.19808 577.163636C29.190144 577.163636 0 547.915646 0 512L0 512ZM0 958.836364C0 922.847474 29.084579 893.672727 65.19808 893.672727L1424.256465 893.672727C1460.264401 893.672727 1489.454545 922.920718 1489.454545 958.836364 1489.454545 994.825253 1460.369967 1024 1424.256465 1024L65.19808 1024C29.190144 1024 0 994.752009 0 958.836364L0 958.836364Z"></path>
         </svg>
       </div>
       <div class="page"></div>
       <div class="page doc hide">
-        <iframe width="100%" height="100%" id="full-page-iframe"></iframe>
+        <iframe title="TOC" width="100%" height="100%" id="full-page-iframe"></iframe>
       </div>
       <div class="prev-page"></div>
       <div class="next-page"></div>
@@ -308,21 +310,26 @@
     <div class="menu-item copy-text" title="copy text">Copy</div>
   </div>
 
-  <script type="text/javascript" src="js/lib/JSZip/jszip.js"></script>
-  <script type="text/javascript" src="js/lib/epub.js/epub.js"></script>
-  <script type="text/javascript" src="js/lib/rangy-1.3.0/rangy-core.js"></script>
-  <script type="text/javascript" src="js/lib/rangy-1.3.0/rangy-classapplier.js"></script>
-  <script type="text/javascript" src="js/lib/rangy-1.3.0/rangy-highlighter.js"></script>
-  <script type="text/javascript" src="js/highlight.js"></script>
-  <script type="text/javascript" src="js/bookDB.js"></script>
-  <script type="text/javascript" src="js/drag.js"></script>
-  <script type="text/javascript" src="js/modal.js"></script>
-  <script type="text/javascript" src="js/tab.js"></script>
-  <script type="text/javascript" src="js/currentLocation.js"></script>
-  <script type="text/javascript" src="js/setting.js"></script>
-  <script type="text/javascript" src="js/bookMark.js"></script>
-  <script type="text/javascript" src="js/colorpicker.js"></script>
-  <script type="text/javascript" src="js/reader.js"></script>
+
+  <script type="text/javascript" src="js/vendor/JSZip/jszip.js"></script>
+  <script type="text/javascript" src="js/vendor/epub.js/epub.js"></script>
+  <script type="text/javascript" src="js/vendor/rangy-1.3.0/rangy-core.js"></script>
+  <script type="text/javascript" src="js/vendor/rangy-1.3.0/rangy-classapplier.js"></script>
+  <script type="text/javascript" src="js/vendor/rangy-1.3.0/rangy-highlighter.js"></script>
+
+  <!-- /// app /// -->
+
+  <!-- must appear BEFORE any <script type="module"> -->
+  <script type="importmap">
+    {
+      "imports": {
+        "@/": "./js/",
+        "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js"
+      }
+    }
+  </script>
+  <script type="module" src="js/app/reader.js"></script>
+
 </body>
 
 </html>

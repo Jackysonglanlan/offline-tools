@@ -590,6 +590,7 @@ iframe {
 	width: 210px;
 	cursor: pointer;
 	word-wrap: break-word;
+	color: silver;
 }
 
 .book-mark-cfi a {
