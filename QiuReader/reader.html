@@ -308,21 +308,25 @@
     <div class="menu-item copy-text" title="copy text">Copy</div>
   </div>
 
+
   <script type="text/javascript" src="js/lib/JSZip/jszip.js"></script>
   <script type="text/javascript" src="js/lib/epub.js/epub.js"></script>
   <script type="text/javascript" src="js/lib/rangy-1.3.0/rangy-core.js"></script>
   <script type="text/javascript" src="js/lib/rangy-1.3.0/rangy-classapplier.js"></script>
   <script type="text/javascript" src="js/lib/rangy-1.3.0/rangy-highlighter.js"></script>
-  <script type="text/javascript" src="js/highlight.js"></script>
-  <script type="text/javascript" src="js/bookDB.js"></script>
-  <script type="text/javascript" src="js/drag.js"></script>
-  <script type="text/javascript" src="js/modal.js"></script>
-  <script type="text/javascript" src="js/tab.js"></script>
-  <script type="text/javascript" src="js/currentLocation.js"></script>
-  <script type="text/javascript" src="js/setting.js"></script>
-  <script type="text/javascript" src="js/bookMark.js"></script>
-  <script type="text/javascript" src="js/colorpicker.js"></script>
-  <script type="text/javascript" src="js/reader.js"></script>
+
+  <!-- /// app /// -->
+
+  <!-- must appear BEFORE any <script type="module"> -->
+  <script type="importmap">
+    {
+      "imports": {
+        "@/": "./js/"
+      }
+    }
+  </script>
+  <script type="module" src="js/app/reader.js"></script>
+
 </body>
 
 </html>

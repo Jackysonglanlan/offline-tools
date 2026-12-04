@@ -1,0 +1,197 @@
+import QiuPen from "@/app/reader/highlight.js";
+import Location from "@/app/reader/location.js";
+import QiuSettings from "@/app/reader/toolbar/setting.js";
+import utils from "@/app/reader/utils.js";
+
+function PageModifier() {}
+
+let _book;
+PageModifier.init = (book) => {
+	_book = book;
+};
+
+// 由垂直滚动切换到水平翻页
+PageModifier.setHorizontalMode = (isSinglePage) => {
+	const pageHorizontal = document.getElementsByClassName("page")[0],
+		pageVertical = document.getElementsByClassName("page")[1],
+		iframe = document.getElementsByTagName("iframe")[0];
+
+	pageVertical.classList.add("hide");
+	pageHorizontal.classList.remove("hide");
+
+	QiuSettings.setPageMode(true);
+	QiuSettings.setForceSingle(isSinglePage);
+	_book.renderer.forceSingle(isSinglePage);
+	PageModifier.setStyle();
+	PageModifier.setMargins();
+
+	QiuPen.create(iframe.contentWindow.document);
+	QiuPen.load(_book);
+};
+
+// 由水平翻页切换到垂直滚动
+PageModifier.setVerticalMode = () => {
+	const pageSingle = document.getElementsByClassName("page")[0],
+		pageFull = document.getElementsByClassName("page")[1],
+		iframe = document.getElementById("full-page-iframe"),
+		indexNum = window.location.href.lastIndexOf("/"),
+		pageUri = window.location.href.substring(0, indexNum);
+
+	pageSingle.classList.add("hide");
+	pageFull.classList.add("hide");
+
+	iframe.contentDocument.head.innerHTML = _book.renderer.render
+		.getDocumentElement()
+		.getElementsByTagName("head")[0].innerHTML;
+	iframe.contentDocument.body.innerHTML = _book.renderer.render
+		.getDocumentElement()
+		.getElementsByTagName("body")[0].innerHTML;
+
+	const style = _book.renderer.render
+		.getDocumentElement()
+		.getElementsByTagName("body")[0].style.cssText;
+	iframe.contentDocument.body.setAttribute("style", style);
+
+	let link = utils.createLink(`${pageUri}/css/epub/single-page.css`);
+	iframe.contentDocument.head.appendChild(link);
+	link = utils.createLink(`${pageUri}/css/epub/common.css`);
+	iframe.contentDocument.head.appendChild(link);
+	pageFull.classList.remove("hide");
+
+	QiuSettings.setPageMode(false);
+	PageModifier.setStyle();
+	PageModifier.setMargins();
+
+	utils.setYScroll(0);
+
+	// 为页面添加动态脚本
+	let script = utils.createScript(`${pageUri}/js/epub/locate.js`);
+	iframe.contentDocument.body.appendChild(script);
+	script = utils.createScript(`${pageUri}/js/epub/selection.js`);
+	iframe.contentDocument.body.appendChild(script);
+
+	// 监听进度变化，记录进度信息
+	iframe.contentWindow.onscroll = () => {
+		Location.recordCurrentLocation(_book, QiuSettings.pageMode);
+	};
+
+	QiuPen.create(iframe.contentWindow.document);
+	QiuPen.load(_book);
+};
+
+// 读取设置的边距配置信息来调整文档边距
+PageModifier.setMargins = () => {
+	const pages = document.getElementsByClassName("page");
+	if (QiuSettings.pageMode) {
+		const page = pages[0];
+		page.style.left = page.style.right = QiuSettings.hLRMargin;
+		page.style.top = page.style.bottom = QiuSettings.hTBMargin;
+		return;
+	}
+
+	const bookHtml = pages[1]
+		.getElementsByTagName("iframe")[0]
+		.contentDocument.getElementsByTagName("html")[0];
+	bookHtml.style.width = `${QiuSettings.vWidth}%`;
+};
+
+// 从 setting 读取样式并设置
+PageModifier.setStyle = () => {
+	const userStyleText = localStorage.getItem("stylesheet");
+	let iframe, style, userStyle;
+
+	if (QiuSettings.pageMode) {
+		iframe =
+			document.getElementsByClassName("page")[0].firstElementChild
+				.firstElementChild;
+	} else {
+		iframe = document.getElementsByClassName("page")[1].firstElementChild;
+	}
+
+	if (iframe.contentDocument.getElementById("style-setting")) {
+		style = iframe.contentDocument.getElementById("style-setting");
+	} else {
+		style = iframe.contentDocument.createElement("style");
+		style.id = "style-setting";
+		iframe.contentDocument.head.appendChild(style);
+	}
+
+	if (iframe.contentDocument.getElementById("user-style")) {
+		userStyle = iframe.contentDocument.getElementById("user-style");
+	} else {
+		userStyle = iframe.contentDocument.createElement("style");
+		userStyle.id = "user-style";
+		iframe.contentDocument.head.appendChild(userStyle);
+	}
+	userStyle.innerHTML = userStyleText;
+
+	let cssText = `
+    h1, h2, h3, h4, h5, h6, a, article, cite, code, div, li, p, pre, span, table {
+      font-size: ${QiuSettings.fontSize}px !important;
+      line-height: ${QiuSettings.lineHeight}em !important;
+      letter-spacing: ${QiuSettings.letterSpacing} !important;
+      word-spacing: ${QiuSettings.wordSpacing} !important;
+      color: ${localStorage.getItem("font-color")} !important;
+    },
+    img {
+      max-width: 100% !important;
+    },
+  `;
+
+	// 从设置面板来更换高亮颜色
+	const colors = localStorage.getItem("hl-color");
+	if (colors) {
+		classes = [".hl-red", ".hl-yellow", ".hl-green", ".hl-blue", ".hl-orange"];
+
+		const colorStyle = colors
+			?.split("$")
+			.map((color, i) => {
+				return `${classes[i]} {\n\tbackground-color: ${color} !important;\n}\n`;
+			})
+			.join("");
+
+		cssText += colorStyle;
+	}
+
+	style.innerHTML = cssText;
+
+	const fontSize = document.getElementsByClassName("font-size")[0];
+	fontSize.textContent = `${QiuSettings.fontSize}px`;
+
+	const lineHeight = document.getElementsByClassName("line-height")[0];
+	lineHeight.textContent = `${Number.parseFloat(QiuSettings.lineHeight).toFixed(1)}em`;
+
+	const letterSpacing = document.getElementsByClassName("letter-spacing")[0];
+	letterSpacing.textContent = `${Number.parseFloat(QiuSettings.letterSpacing).toFixed(1)}px`;
+
+	const wordSpacing = document.getElementsByClassName("word-spacing")[0];
+	wordSpacing.textContent = `${Number.parseFloat(QiuSettings.wordSpacing).toFixed(1)}px`;
+};
+
+PageModifier.setColor = (color, type) => {
+	if (type === "background") {
+		utils.$$("body").style.backgroundColor = color;
+		utils.$$(
+			".color-list.background .color-item.custom-color-item",
+		).style.backgroundColor = color;
+		localStorage.setItem("bg-color", color);
+	}
+	if (type === "font") {
+		utils.$$(
+			".color-list.font .color-item.custom-color-item",
+		).style.backgroundColor = color;
+		localStorage.setItem("font-color", color);
+	}
+	if (type === "highlight") {
+		const colors = color.split("$");
+		const highlights = Array.from($(".select-menu .ann-color"));
+		const hlColorItems = Array.from($(".highlight .color-item"));
+		highlights.forEach((hl, i) => {
+			hl.style.backgroundColor = colors[i];
+			hlColorItems[i].style.backgroundColor = colors[i];
+		});
+		localStorage.setItem("hl-color", color);
+	}
+};
+
+export default PageModifier;
