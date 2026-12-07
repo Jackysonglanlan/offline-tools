@@ -28,7 +28,7 @@ const Location = {
 			}
 		}
 
-		return null;
+		return {};
 	},
 
 	// 清除特定书籍的进度信息

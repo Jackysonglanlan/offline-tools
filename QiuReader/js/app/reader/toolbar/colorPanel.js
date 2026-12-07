@@ -2,7 +2,7 @@ import QiuPen from "@/app/reader/highlight.js";
 import QiuColorPicker from "@/app/reader/toolbar/colorpicker.js";
 import PageModifier from "@/app/reader/toolbar/pageModifier.js";
 import utils from "@/app/reader/utils.js";
-import { activeBook } from "@/app/state/reader-store.js";
+import { activeBook, readerStore } from "@/app/state/reader-store.js";
 import { watch } from "@/app/state/watch.js";
 
 function ColorPanel() {}
@@ -20,7 +20,7 @@ function renderBookPage(book) {
 		const target = e.target;
 
 		if (target.classList.contains("color-item")) {
-			const lis = utils.$(".color-item");
+			const lis = $(".color-item");
 			lis.forEach((value) => {
 				value.classList.remove("selected");
 			});
@@ -28,7 +28,7 @@ function renderBookPage(book) {
 		}
 
 		if (target.classList.contains("color-save")) {
-			const element = utils.$$(".color-item.selected");
+			const element = $$(".color-item.selected");
 			if (!element) return;
 
 			const classList = element.parentNode.classList;
@@ -40,7 +40,7 @@ function renderBookPage(book) {
 			if (classList.contains("font")) setColor(color, "font");
 
 			if (classList.contains("highlight")) {
-				colors = Array.from(utils.$(".highlight .color-item"));
+				colors = Array.from($(".highlight .color-item"));
 				colors.forEach((c, i, arr) => {
 					arr[i] = utils.getStyle(c, "background-color");
 				});
@@ -60,9 +60,9 @@ function renderBookPage(book) {
 				iframe,
 				result;
 
-			if (QiuSettings.pageMode)
-				iframe = document.getElementsByTagName("iframe")[0];
-			else iframe = document.getElementsByTagName("iframe")[1];
+			if (readerStore.isPageMode())
+				iframe = $$("#epub-page").getElementsByTagName("iframe")[0];
+			else iframe = document.getElementById("full-page-iframe");
 
 			if (target.className.indexOf("ann-color") !== -1) {
 				classArr = target.className.split(" ");
@@ -92,7 +92,7 @@ function renderBookPage(book) {
 
 ColorPanel.init = () => {
 	QiuColorPicker.init("color-picker", (color) => {
-		const colorBox = utils.$(".color-item.custom-color-item.selected")[0];
+		const colorBox = $(".color-item.custom-color-item.selected")[0];
 		if (colorBox) colorBox.style.backgroundColor = color;
 	});
 };

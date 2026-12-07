@@ -1,5 +1,8 @@
 import QiuSettings from "@/app/reader/toolbar/setting.js";
 import utils from "@/app/reader/utils.js";
+import { activeBook, readerStore } from "@/app/state/reader-store.js";
+import { watch } from "@/app/state/watch.js";
+import UI from "@/app/utils/ui.js";
 
 function TOC() {}
 
@@ -9,6 +12,23 @@ TOC.side = {
 	anchorFlag: false, // 标记：是否可以开始判断锚点位置以定位
 };
 
+TOC.init = () => {};
+
+watch(
+	() => [activeBook.value],
+	([book]) => {
+		book.getToc().then((toc) => {
+			const ul = generateToc(toc, false);
+			ul.classList.add("root-list"); // 'root-list' 用于标记根列表
+			document.getElementsByClassName("toc")[0].appendChild(ul);
+
+			render(document, book);
+			handleUserDefinedSetting(book);
+			setCollapseStyle(); // 设置折叠的样式
+		});
+	},
+);
+
 Object.defineProperty(TOC.side, "visible", {
 	set: function (val) {
 		this.isVisible = val;
@@ -16,6 +36,33 @@ Object.defineProperty(TOC.side, "visible", {
 		val ? main.classList.add("toc-on") : main.classList.remove("toc-on");
 	},
 });
+
+function handleUserDefinedSetting(book) {
+	// 用户自定义设置
+	book.on("renderer:chapterDisplayed", () => {
+		TOC.side.visible = QiuSettings.sideToc;
+		TOC.side.bookMarkFlag = true;
+		TOC.side.anchorFlag = true;
+
+		readerStore.changePageMode(
+			readerStore.pageMode,
+			true, // 强制 trigger 以通知发生了 renderer:chapterDisplayed，否则依赖此事件的页面不会刷新
+		);
+
+		setTimeout(() => {
+			// 在tocSide.visible已经设置为用户定义的状态之后再允许动画效果，避免出现toc栏闪动动画
+			document.getElementsByTagName("main")[0].classList.add("with-animation");
+		}, 500);
+
+		// const indexNum = window.location.href.lastIndexOf("/");
+		// const pageUri = window.location.href.substring(0, indexNum);
+		// const link = utils.createLink(`${pageUri}/css/epub/common.css`);
+		// const script = utils.createScript(`${pageUri}/js/epub/selection.js`);
+		// const iframe = $$("#epub-page").getElementsByTagName("iframe")[0];
+		// iframe.contentDocument.head.appendChild(link);
+		// iframe.contentDocument.body.appendChild(script);
+	});
+}
 
 // 目录列表展开或折叠时改变其高度
 //
@@ -41,7 +88,7 @@ function changeHeight(element, collapse) {
 	}
 }
 
-TOC.init = (document, book) => {
+function render(document, book) {
 	// toc-button
 	document
 		.getElementsByClassName("toc-button")[0]
@@ -60,35 +107,52 @@ TOC.init = (document, book) => {
 			target.nodeName.toLocaleLowerCase() === "a" &&
 			target.className.indexOf("chapter-url") !== -1
 		) {
+			e.preventDefault();
+			// console.log(`${href} ${Location.getCurrentLocation()}`);
+
 			const href = target.getAttribute("href");
 			const previousHref = book.renderer.currentChapter.href;
 
-			if (
-				href.indexOf("#") !== -1 &&
-				previousHref.indexOf(href.split("#")[0]) !== -1
-			) {
-				// 说明页面未切换，直接用锚点定位
-				QiuSettings.pageMode
+			// 是否是页面内跳转，比如在左侧 TOC 菜单点击同一个 chapter 下面的 sub chapter
+			const isInPageJump =
+				href.includes("#") && previousHref.startsWith(href.split("#")[0]);
+
+			// 页面内跳转，直接用锚点定位
+			if (isInPageJump) {
+				readerStore.isPageMode()
 					? book.goto(href)
 					: utils.pageYScrollTo(href.split("#")[1]); // 垂直滚动模式下需要定位到锚点位置
-			} else {
-				book.goto(href).then(() => {
-					if (href.indexOf("#") !== -1 && QiuSettings.pageMode === false) {
-						setTimeout(function () {
-							// todo 让样式表生效后计算正确高度，能否优化？
-							if (TOC.side.anchorFlag) {
-								utils.pageYScrollTo(href.split("#")[1]);
-								TOC.side.anchorFlag = false;
-							} else {
-								setTimeout(arguments.callee, 10);
-							}
-						}, 10);
-					}
-				});
+
+				return;
 			}
 
-			e.preventDefault();
-			// console.log(`${href} ${Location.getCurrentLocation()}`);
+			// ebook 的另一个 html 页，比如在左侧 TOC 菜单点击新的一个 chapter
+			book.goto(href).then(async () => {
+				if (href.indexOf("#") !== -1 && !readerStore.isPageMode()) {
+					const waitAfterFrames = async (minFrames, maxFrames, signal) => {
+						for (let frame = 0; frame < maxFrames; frame++) {
+							signal?.throwIfAborted();
+
+							// Always let at least `minFrames` paint before acting
+							await UI.nextAnimationFrame(signal);
+							signal?.throwIfAborted();
+
+							if (frame + 1 >= minFrames) {
+								return true;
+							}
+						}
+
+						return false;
+					};
+
+					const anchorId = href.split("#")[1];
+					if (anchorId) {
+						await waitAfterFrames(3, 60); // maxFrames 60: ~1s at 60fps
+						utils.pageYScrollTo(anchorId);
+						TOC.side.anchorFlag = false;
+					}
+				}
+			});
 		}
 	});
 
@@ -109,14 +173,14 @@ TOC.init = (document, book) => {
 					changeHeight(subChapList, true);
 				}
 				e.preventDefault();
-				TOC.setCollapseStyle(); // 设置折叠样式
+				setCollapseStyle(); // 设置折叠样式
 			}
 		}
 	});
-};
+}
 
 // 生成目录
-TOC.generateToc = (chapters, collapse) => {
+function generateToc(chapters, collapse) {
 	const str =
 		'<div class="item-content"><i class="item-mark"></i><a class="chapter-url" href="{url}">{label}</a></div>';
 	const ul = document.createElement("ul");
@@ -136,15 +200,15 @@ TOC.generateToc = (chapters, collapse) => {
 
 		// 若章节还有子章节，递归生成目录（默认目录折叠）
 		if (item.subitems?.length) {
-			li.appendChild(TOC.generateToc(item.subitems, true));
+			li.appendChild(generateToc(item.subitems, true));
 		}
 	});
 
 	return ul;
-};
+}
 
 // 检查目录列表，根据其是否折叠来添加折叠样式
-TOC.setCollapseStyle = () => {
+function setCollapseStyle() {
 	const doc = document.getElementsByClassName("toc")[0],
 		uls = document.getElementsByClassName("chapter-list");
 
@@ -159,6 +223,6 @@ TOC.setCollapseStyle = () => {
 			itemMark.classList.add("expand");
 		}
 	}
-};
+}
 
 export default TOC;

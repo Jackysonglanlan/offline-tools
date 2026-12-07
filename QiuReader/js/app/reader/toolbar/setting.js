@@ -1,6 +1,7 @@
 // QiuSettings对象保存设置信息，以JSON字符串存储在localStorage（键为settings）
 
 import utils from "@/app/reader/utils.js";
+import { readerStore } from "@/app/state/reader-store.js";
 
 // 因为要 serialize 为 json，所以不能声明为 function
 const QiuSettings = {};
@@ -44,23 +45,21 @@ function _initQiuSettings() {
 	localStorage.setItem("settings", JSON.stringify(QiuSettings));
 }
 
-function _initPage(window, document) {
+function _initPage(document) {
 	// 设置为水平翻页——单页模式
 	document.getElementById("horizontal").addEventListener("click", (ev) => {
-		QiuSettings.setHorizontalMode(true);
-		window.location.reload();
+		readerStore.pageMode = 1;
 	});
 
 	// 设置为水平翻页——双页模式
 	document.getElementById("double-page").addEventListener("click", (ev) => {
-		QiuSettings.setHorizontalMode(false);
-		window.location.reload();
+		readerStore.pageMode = 2;
 	});
 
 	// 设置为垂直滚动翻页
-	document
-		.getElementById("vertical")
-		.addEventListener("click", QiuSettings.setVerticalMode);
+	document.getElementById("vertical").addEventListener("click", (ev) => {
+		readerStore.pageMode = 3;
+	});
 }
 
 function _initFontAndSpacing(document, onSetPageStyle) {
@@ -210,13 +209,12 @@ function _initStyle(document, onSetPageStyle, onSetPageMargins) {
 function _initOther(document) {
 	// 调整页面左右边距
 	function _modifyLRMargins(increase) {
-		const pages = document.getElementsByClassName("page");
-
-		if (QiuSettings.pageMode) {
-			let left = parseInt(utils.getStyle(pages[0], "left"), 10);
+		if (readerStore.isPageMode()) {
+			const page = $$("#epub-page");
+			let left = parseInt(utils.getStyle(page, "left"), 10);
 			if (!increase) left = left > 80 ? left - 10 : left;
 			else left += 10;
-			pages[0].style.right = pages[0].style.left = `${left}px`;
+			page.style.right = page.style.left = `${left}px`;
 			QiuSettings.setHLRMargin(`${left}px`);
 			return;
 		}
@@ -230,9 +228,8 @@ function _initOther(document) {
 		//   最终的 width 会被书中 layout 约束
 
 		// bookHtml 是 ebook 自己的 html 标签，嵌在 reader.html 的 full-page-iframe 中
-		const bookHtml = pages[1]
-			.getElementsByTagName("iframe")[0]
-			.contentDocument.getElementsByTagName("html")[0];
+		const bookHtml =
+			$$("#full-page-iframe").contentDocument.getElementsByTagName("html")[0];
 		let width = bookHtml.style.width
 			? parseInt(bookHtml.style.width.replace("%", ""), 10)
 			: QiuSettings.DefaultVWidth;
@@ -258,8 +255,8 @@ function _initOther(document) {
 
 	// 调整页面上下边距
 	function _modifyTBMargins(increase) {
-		if (QiuSettings.pageMode) {
-			const page = document.getElementsByClassName("page")[0];
+		if (readerStore.isPageMode()) {
+			const page = $$("#epub-page");
 			let top = parseInt(utils.getStyle(page, "top"), 10);
 			if (!increase) top = top >= 10 ? top - 10 : top;
 			else top += 10;
@@ -281,19 +278,19 @@ function _initOther(document) {
 	});
 }
 
-function _initSettingPanel(window, document, onSetPageStyle, onSetPageMargins) {
+function _initSettingPanel(document, onSetPageStyle, onSetPageMargins) {
 	_initFontAndSpacing(document, onSetPageStyle);
 
 	_initStyle(document, onSetPageStyle, onSetPageMargins);
 
-	_initPage(window, document);
+	_initPage(document);
 
 	_initOther(document);
 }
 
 QiuSettings.init = (onSetPageStyle, onSetPageMargins) => {
 	_initQiuSettings();
-	_initSettingPanel(window, document, onSetPageStyle, onSetPageMargins);
+	_initSettingPanel(document, onSetPageStyle, onSetPageMargins);
 };
 
 QiuSettings.setFontSize = (size) => {

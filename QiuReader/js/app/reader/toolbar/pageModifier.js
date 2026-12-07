@@ -2,35 +2,113 @@ import QiuPen from "@/app/reader/highlight.js";
 import Location from "@/app/reader/location.js";
 import QiuSettings from "@/app/reader/toolbar/setting.js";
 import utils from "@/app/reader/utils.js";
-import { activeBook } from "@/app/state/reader-store.js";
+import { activeBook, readerStore } from "@/app/state/reader-store.js";
+import { watch } from "@/app/state/watch.js";
 
 function PageModifier() {}
 
-PageModifier.init = () => {};
+watch(
+	() => [readerStore.title, activeBook.value],
+	([title, book]) => {
+		$$("head title").textContent = `Qiu: ${title}`;
 
-// 由垂直滚动切换到水平翻页
-PageModifier.setHorizontalMode = (isSinglePage) => {
-	const pageHorizontal = document.getElementsByClassName("page")[0],
-		pageVertical = document.getElementsByClassName("page")[1],
-		iframe = document.getElementsByTagName("iframe")[0];
+		// 设置背景色
+		const bgColor = localStorage.getItem("bg-color") && "#1f1f1f";
+		setColor(bgColor, "background");
+
+		// 设置字体色
+		const fontColor = localStorage.getItem("font-color") && "#8b8b8b";
+		setColor(fontColor, "font");
+
+		// 设置高亮色
+		const hlColor = localStorage.getItem("hl-color");
+		hlColor && setColor(hlColor, "highlight");
+
+		setMargins(
+			readerStore.hLRMargin,
+			readerStore.hTBMargin,
+			readerStore.vWidth,
+		);
+	},
+);
+
+watch(
+	() => [readerStore.hLRMargin, readerStore.hTBMargin, readerStore.vWidth],
+	([hLRMargin, hTBMargin, vWidth]) => {
+		setMargins(hLRMargin, hTBMargin, vWidth);
+	},
+);
+
+function setColor(color, type) {
+	if (type === "background") {
+		$$("body").style.backgroundColor = color;
+		$$(
+			".color-list.background .color-item.custom-color-item",
+		).style.backgroundColor = color;
+		localStorage.setItem("bg-color", color);
+	}
+	if (type === "font") {
+		$$(".color-list.font .color-item.custom-color-item").style.backgroundColor =
+			color;
+		localStorage.setItem("font-color", color);
+	}
+	if (type === "highlight") {
+		const colors = color.split("$");
+		const highlights = Array.from($(".select-menu .ann-color"));
+		const hlColorItems = Array.from($(".highlight .color-item"));
+		highlights.forEach((hl, i) => {
+			hl.style.backgroundColor = colors[i];
+			hlColorItems[i].style.backgroundColor = colors[i];
+		});
+		localStorage.setItem("hl-color", color);
+	}
+}
+
+function setMargins(hLRMargin, hTBMargin, vWidth) {
+	if (readerStore.isPageMode()) {
+		const page = $$("#epub-page");
+		page.style.left = page.style.right = hLRMargin;
+		page.style.top = page.style.bottom = hTBMargin;
+		return;
+	}
+
+	const bookHtml =
+		$$("#full-page-iframe").contentDocument.getElementsByTagName("html")[0];
+	bookHtml.style.width = `${vWidth}%`;
+}
+
+watch(
+	() => [readerStore.pageMode, readerStore.applyTick],
+	([pageMode]) => {
+		if (readerStore.isPageMode()) {
+			setHorizontalMode(readerStore.forceSinglePage);
+			window.location.reload();
+			return;
+		}
+		setVerticalMode();
+	},
+);
+
+function setHorizontalMode() {
+	const pageHorizontal = $$("#epub-page"),
+		pageVertical = $$("#epub-page-vertical"),
+		iframe = pageHorizontal.getElementsByTagName("iframe")[0];
 
 	pageVertical.classList.add("hide");
 	pageHorizontal.classList.remove("hide");
 
-	QiuSettings.setPageMode(true);
-	QiuSettings.setForceSingle(isSinglePage);
-	activeBook.value.renderer.forceSingle(isSinglePage);
+	activeBook.value.renderer.forceSingle(readerStore.forceSinglePage);
 	PageModifier.setStyle();
-	PageModifier.setMargins();
+	setMargins(readerStore.hLRMargin, readerStore.hTBMargin, readerStore.vWidth);
 
 	QiuPen.create(iframe.contentWindow.document);
 	QiuPen.load(activeBook.value);
-};
+}
 
 // 由水平翻页切换到垂直滚动
-PageModifier.setVerticalMode = () => {
-	const pageSingle = document.getElementsByClassName("page")[0],
-		pageFull = document.getElementsByClassName("page")[1],
+function setVerticalMode() {
+	const pageSingle = $$("#epub-page"),
+		pageFull = $$("#epub-page-vertical"),
 		iframe = document.getElementById("full-page-iframe"),
 		indexNum = window.location.href.lastIndexOf("/"),
 		pageUri = window.location.href.substring(0, indexNum);
@@ -56,11 +134,8 @@ PageModifier.setVerticalMode = () => {
 	iframe.contentDocument.head.appendChild(link);
 	pageFull.classList.remove("hide");
 
-	QiuSettings.setPageMode(false);
 	PageModifier.setStyle();
-	PageModifier.setMargins();
-
-	utils.setYScroll(0);
+	setMargins(readerStore.hLRMargin, readerStore.hTBMargin, readerStore.vWidth);
 
 	// 为页面添加动态脚本
 	let script = utils.createScript(`${pageUri}/js/epub/locate.js`);
@@ -68,10 +143,44 @@ PageModifier.setVerticalMode = () => {
 	script = utils.createScript(`${pageUri}/js/epub/selection.js`);
 	iframe.contentDocument.body.appendChild(script);
 
+	// 定位到上次阅读的地方
+	const lastReadPosY = Location.getCurrentLocation().posY;
+	if (lastReadPosY !== 0) {
+		utils.setYScroll(lastReadPosY);
+	}
+
 	// 监听进度变化，记录进度信息
 	iframe.contentWindow.onscroll = () => {
-		Location.recordCurrentLocation(activeBook.value, QiuSettings.pageMode);
+		Location.recordCurrentLocation(activeBook.value, false);
 	};
+
+	QiuPen.create(iframe.contentWindow.document);
+	QiuPen.load(activeBook.value);
+}
+
+PageModifier.createPageModifier = (store, ctx) => {
+	return {
+		setMargins: setMargins,
+		setStyle: PageModifier.setStyle,
+	};
+};
+
+/// --------------- refactory end -------
+
+// 由垂直滚动切换到水平翻页
+PageModifier.setHorizontalMode = (isSinglePage) => {
+	const pageHorizontal = $$("#epub-page"),
+		pageVertical = $$("#epub-page-vertical"),
+		iframe = pageHorizontal.getElementsByTagName("iframe")[0];
+
+	pageVertical.classList.add("hide");
+	pageHorizontal.classList.remove("hide");
+
+	QiuSettings.setPageMode(true);
+	QiuSettings.setForceSingle(isSinglePage);
+	activeBook.value.renderer.forceSingle(isSinglePage);
+	PageModifier.setStyle();
+	PageModifier.setMargins();
 
 	QiuPen.create(iframe.contentWindow.document);
 	QiuPen.load(activeBook.value);
@@ -79,18 +188,16 @@ PageModifier.setVerticalMode = () => {
 
 // 读取设置的边距配置信息来调整文档边距
 PageModifier.setMargins = () => {
-	const pages = document.getElementsByClassName("page");
-	if (QiuSettings.pageMode) {
-		const page = pages[0];
-		page.style.left = page.style.right = QiuSettings.hLRMargin;
-		page.style.top = page.style.bottom = QiuSettings.hTBMargin;
+	if (readerStore.isPageMode()) {
+		const page = $$("#epub-page");
+		page.style.left = page.style.right = readerStore.hLRMargin;
+		page.style.top = page.style.bottom = readerStore.hTBMargin;
 		return;
 	}
 
-	const bookHtml = pages[1]
-		.getElementsByTagName("iframe")[0]
-		.contentDocument.getElementsByTagName("html")[0];
-	bookHtml.style.width = `${QiuSettings.vWidth}%`;
+	const bookHtml =
+		$$("#full-page-iframe").contentDocument.getElementsByTagName("html")[0];
+	bookHtml.style.width = `${readerStore.vWidth}%`;
 };
 
 // 从 setting 读取样式并设置
@@ -98,12 +205,10 @@ PageModifier.setStyle = () => {
 	const userStyleText = localStorage.getItem("stylesheet");
 	let iframe, style, userStyle;
 
-	if (QiuSettings.pageMode) {
-		iframe =
-			document.getElementsByClassName("page")[0].firstElementChild
-				.firstElementChild;
+	if (readerStore.isPageMode()) {
+		iframe = $$("#epub-page").firstElementChild.firstElementChild;
 	} else {
-		iframe = document.getElementsByClassName("page")[1].firstElementChild;
+		iframe = $$("#epub-page-vertical").firstElementChild;
 	}
 
 	if (iframe.contentDocument.getElementById("style-setting")) {
@@ -174,22 +279,21 @@ PageModifier.setStyle = () => {
 
 PageModifier.setColor = (color, type) => {
 	if (type === "background") {
-		utils.$$("body").style.backgroundColor = color;
-		utils.$$(
+		$$("body").style.backgroundColor = color;
+		$$(
 			".color-list.background .color-item.custom-color-item",
 		).style.backgroundColor = color;
 		localStorage.setItem("bg-color", color);
 	}
 	if (type === "font") {
-		utils.$$(
-			".color-list.font .color-item.custom-color-item",
-		).style.backgroundColor = color;
+		$$(".color-list.font .color-item.custom-color-item").style.backgroundColor =
+			color;
 		localStorage.setItem("font-color", color);
 	}
 	if (type === "highlight") {
 		const colors = color.split("$");
-		const highlights = Array.from(utils.$(".select-menu .ann-color"));
-		const hlColorItems = Array.from(utils.$(".highlight .color-item"));
+		const highlights = Array.from($(".select-menu .ann-color"));
+		const hlColorItems = Array.from($(".highlight .color-item"));
 		highlights.forEach((hl, i) => {
 			hl.style.backgroundColor = colors[i];
 			hlColorItems[i].style.backgroundColor = colors[i];

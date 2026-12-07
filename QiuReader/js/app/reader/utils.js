@@ -7,8 +7,10 @@ utils.getStyle = (element, property) => {
 };
 
 utils.$ = (selector) => document.querySelectorAll(selector);
+window.$ = utils.$;
 
 utils.$$ = (selector) => document.querySelector(selector);
+window.$$ = utils.$$;
 
 // 锚点定位
 utils.pageYScrollTo = (targetId) => {
