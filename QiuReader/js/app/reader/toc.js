@@ -1,198 +1,146 @@
+import { createApp, reactive } from "@vue/petite-vue";
 import utils from "@/app/reader/utils.js";
-import { activeBook, readerStore } from "@/app/state/reader-store.js";
-import { watch } from "@/app/state/watch.js";
+import { readerStore } from "@/app/state/reader-store.js";
 import UI from "@/app/utils/ui.js";
 
-function TOC() {}
-
-TOC.side = {
-	isVisible: false,
+export const State = {
 	bookMarkFlag: false, // 标记：是否可以开始书签跳转了
 	anchorFlag: false, // 标记：是否可以开始判断锚点位置以定位
 };
 
-TOC.init = () => {};
+export function mountTOC(ctx, tocEl, deps) {
+	const tocSideBar = createApp(tocSidebarScope(ctx, deps));
+	tocSideBar.mount(tocEl);
 
-watch(
-	() => [activeBook.value],
-	([book]) => {
+	ctx.onDispose(() => {
+		tocSideBar.unmount();
+	});
+
+	return { tocSideBar };
+}
+
+function collectToc(toc) {
+	if (!toc) return [];
+	if (Array.isArray(toc)) return toc;
+	if (Array.isArray(toc.toc)) return toc.toc;
+	return [];
+}
+
+function tocSidebarScope(ctx, { book }) {
+	const state = reactive({
+		isTOCOpen: true,
+
+		chapters: [],
+		// Track expanded sub-branch keys, default matches `collapse = true` on subitems
+		expandedMap: {},
+	});
+
+	State.bookMarkFlag = true;
+	State.anchorFlag = true;
+
+	state.isTOCOpen = true;
+
+	const getKey = (item) =>
+		item?.id || `${item?.href ?? ""}::${item?.label ?? ""}`;
+
+	const isExpanded = (item) => Boolean(item && state.expandedMap[getKey(item)]);
+
+	const isCollapsed = (parentItem) => !isExpanded(parentItem);
+
+	const toggleSubitems = (item) => {
+		const key = getKey(item);
+		state.expandedMap[key] = !state.expandedMap[key];
+	};
+
+	const handleSelectChapter = (item) => {
+		if (item.href) {
+			const href = item.href;
+			displayChapter(book, href);
+		}
+	};
+
+	// Recursive component factory for Petite-Vue sub-scopes
+	function TocBranch(items, isRoot, parentItem) {
+		return {
+			$template: "#toc-branch-template", // $template is a special key on a scope object to reuse the template
+			items,
+			isRoot,
+			parentItem,
+			isExpanded,
+			isCollapsed,
+			toggleSubitems,
+			handleSelectChapter,
+			TocBranch,
+		};
+	}
+
+	if (book?.getToc) {
 		book.getToc().then((toc) => {
-			const ul = generateToc(toc, false);
-			ul.classList.add("root-list"); // 'root-list' 用于标记根列表
-			document.getElementsByClassName("toc")[0].appendChild(ul);
-
-			handleEvent(document, book);
-			setCollapseStyle(); // 设置折叠的样式
+			state.chapters = collectToc(toc);
 		});
-	},
-);
+	}
 
-Object.defineProperty(TOC.side, "visible", {
-	set: function (val) {
-		this.isVisible = val;
-		const main = document.getElementsByTagName("main")[0];
-		val ? main.classList.add("toc-on") : main.classList.remove("toc-on");
-	},
-});
+	return {
+		// toc-button
+		get isTOCOpen() {
+			return state.isTOCOpen;
+		},
+		toggleTOC: () => {
+			state.isTOCOpen = !state.isTOCOpen;
+			readerStore.sideToc = state.isTOCOpen;
+		},
 
-function handleEvent(document, book) {
-	// toc-button
-	document
-		.getElementsByClassName("toc-button")[0]
-		.addEventListener("click", (e) => {
-			TOC.side.visible = !document
-				.getElementsByTagName("main")[0]
-				.classList.contains("toc-on");
-			readerStore.sideToc = TOC.side.isVisible;
-		});
+		// toc-side
+		get chapters() {
+			return state.chapters;
+		},
+		TocBranch,
+	};
+}
 
-	// 点击目录列表项
-	document.getElementsByClassName("toc")[0].addEventListener("click", (e) => {
-		const target = e.target;
-		if (
-			target &&
-			target.nodeName.toLocaleLowerCase() === "a" &&
-			target.className.indexOf("chapter-url") !== -1
-		) {
-			e.preventDefault();
-			// console.log(`${href} ${Location.getCurrentLocation()}`);
+function displayChapter(book, tocHref) {
+	// console.log(`${href} ${Location.getCurrentLocation()}`);
 
-			const href = target.getAttribute("href");
-			const previousHref = book.renderer.currentChapter.href;
+	const href = tocHref;
+	const previousHref = book.renderer.currentChapter.href;
 
-			// 是否是页面内跳转，比如在左侧 TOC 菜单点击同一个 chapter 下面的 sub chapter
-			const isInPageJump =
-				href.includes("#") && previousHref.startsWith(href.split("#")[0]);
+	// 是否是页面内跳转，比如在左侧 TOC 菜单点击同一个 chapter 下面的 sub chapter
+	const isInPageJump =
+		href.includes("#") && previousHref.startsWith(href.split("#")[0]);
 
-			// 页面内跳转，直接用锚点定位
-			if (isInPageJump) {
-				utils.pageYScrollTo(href.split("#")[1]); // 定位到锚点位置
-				return;
+	// 页面内跳转，直接用锚点定位
+	if (isInPageJump) {
+		utils.pageYScrollTo(href.split("#")[1]); // 定位到锚点位置
+		return;
+	}
+
+	// ebook 的另一个 html 页，比如在左侧 TOC 菜单点击新的一个 chapter
+	book.goto(href).then(async () => {
+		if (!href.includes("#")) {
+			return;
+		}
+
+		const waitAfterFrames = async (minFrames, maxFrames, signal) => {
+			for (let frame = 0; frame < maxFrames; frame++) {
+				signal?.throwIfAborted();
+
+				// Always let at least `minFrames` paint before acting
+				await UI.nextAnimationFrame(signal);
+				signal?.throwIfAborted();
+
+				if (frame + 1 >= minFrames) {
+					return true;
+				}
 			}
 
-			// ebook 的另一个 html 页，比如在左侧 TOC 菜单点击新的一个 chapter
-			book.goto(href).then(async () => {
-				if (!href.includes("#")) {
-					return;
-				}
+			return false;
+		};
 
-				const waitAfterFrames = async (minFrames, maxFrames, signal) => {
-					for (let frame = 0; frame < maxFrames; frame++) {
-						signal?.throwIfAborted();
-
-						// Always let at least `minFrames` paint before acting
-						await UI.nextAnimationFrame(signal);
-						signal?.throwIfAborted();
-
-						if (frame + 1 >= minFrames) {
-							return true;
-						}
-					}
-
-					return false;
-				};
-
-				const anchorId = href.split("#")[1];
-				if (anchorId) {
-					await waitAfterFrames(3, 60); // maxFrames 60: ~1s at 60fps
-					utils.pageYScrollTo(anchorId);
-					TOC.side.anchorFlag = false;
-				}
-			});
-		}
-	});
-
-	// 目录列表项折叠
-	document.getElementsByClassName("toc")[0].addEventListener("click", (e) => {
-		const target = e.target;
-		if (target && target.className.indexOf("item-mark") !== -1) {
-			const subChapList = target.parentNode.nextElementSibling;
-			if (subChapList && subChapList.className.indexOf("chapter-list") !== -1) {
-				// IE 不支持classList
-				if (subChapList.classList.contains("collapse")) {
-					subChapList.classList.remove("collapse");
-					subChapList.classList.add("expand");
-					changeHeight(subChapList, false);
-				} else {
-					subChapList.classList.remove("expand");
-					subChapList.classList.add("collapse");
-					changeHeight(subChapList, true);
-				}
-				e.preventDefault();
-				setCollapseStyle(); // 设置折叠样式
-			}
+		const anchorId = href.split("#")[1];
+		if (anchorId) {
+			await waitAfterFrames(3, 60); // maxFrames 60: ~1s at 60fps
+			utils.pageYScrollTo(anchorId);
+			State.anchorFlag = false;
 		}
 	});
 }
-
-// 目录列表展开或折叠时改变其高度
-//
-// collapse: true则折叠，false则展开
-function changeHeight(element, collapse) {
-	element.style.height = collapse ? "0" : `${utils.getListHeight(element)}px`;
-
-	// 下面的代码是为了解决由于transition造成的bug
-	const li = element.parentNode;
-	let liHeight = li.offsetHeight;
-	liHeight = collapse
-		? liHeight - utils.getListHeight(element)
-		: liHeight + utils.getListHeight(element);
-	li.setAttribute("data-height", `${liHeight}`); // 记录当前包含element的li元素应有的高度，以便element的父ul计算自己的高度
-
-	let parentList = element.parentNode.parentNode;
-	while (
-		parentList.classList.contains("chapter-list") &&
-		!parentList.classList.contains("root-list")
-	) {
-		parentList.style.height = `${utils.getListHeight(parentList)}px`;
-		parentList = parentList.parentNode.parentNode;
-	}
-}
-
-// 生成目录
-function generateToc(chapters, collapse) {
-	const str =
-		'<div class="item-content"><i class="item-mark"></i><a class="chapter-url" href="{url}">{label}</a></div>';
-	const ul = document.createElement("ul");
-
-	ul.className = collapse ? "chapter-list collapse" : "chapter-list expand";
-	ul.style.height = collapse ? "0" : "";
-
-	chapters.forEach((item) => {
-		const li = document.createElement("li");
-		li.className = "chapter-list-item";
-
-		const itemContent = str
-			.replace("{url}", item.href)
-			.replace("{label}", item.label);
-		li.innerHTML = itemContent;
-		ul.appendChild(li);
-
-		// 若章节还有子章节，递归生成目录（默认目录折叠）
-		if (item.subitems?.length) {
-			li.appendChild(generateToc(item.subitems, true));
-		}
-	});
-
-	return ul;
-}
-
-// 检查目录列表，根据其是否折叠来添加折叠样式
-function setCollapseStyle() {
-	const doc = document.getElementsByClassName("toc")[0],
-		uls = document.getElementsByClassName("chapter-list");
-
-	for (let i = 0; i < uls.length; i++) {
-		if (uls[i].className.indexOf("root-list") !== -1) continue;
-		const itemMark = uls[i].parentNode.firstElementChild.firstElementChild;
-		if (uls[i].classList.contains("collapse")) {
-			itemMark.classList.remove("expand");
-			itemMark.classList.add("collapse");
-		} else {
-			itemMark.classList.remove("collapse");
-			itemMark.classList.add("expand");
-		}
-	}
-}
-
-export default TOC;

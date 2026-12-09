@@ -22,14 +22,46 @@
 
   <header></header>
 
-  <main>
-    <div class="toc-side">
+  <main id="toc" :class="{'toc-on': isTOCOpen, 'with-animation': isTOCOpen}" v-scope>
+    <div class="toc-side" id="toc-side">
       <div class="toc">
         <div class="toc-head">Table of Contents</div>
+        <!-- chapters 来自 epub.js book 的 getToc() -->
+        <template v-if="chapters.length > 0">
+          <!-- 1. Entry point: render root chapters -->
+          <!--    clone #toc-branch-template and bind it to a scope whose items is the top-level chapters array -->
+          <!--
+               A child v-scope in Petite-Vue inherits from its parent scope, so putting TocBranch on the outer state makes it available everywhere
+               without re-attaching it manually
+          -->
+          <div v-scope="TocBranch(chapters, true, null)"></div>
+        </template>
       </div>
     </div>
+
+    <!-- 2. Recursive branch template: Reusable template for one level of the tree -->
+    <template id="toc-branch-template">
+      <ul class="chapter-list" :class="[
+      isRoot ? 'root-list' : '',
+      !isRoot && isCollapsed(parentItem) ? 'collapse' : 'expand'
+    ]" :style="{ height: !isRoot && isCollapsed(parentItem) ? '0' : '' }">
+        <!-- renders one <li class="chapter-list-item"> per chapter. -->
+        <li v-for="item in items" :key="item.id || (item.href + item.label)" class="chapter-list-item">
+          <div class="item-content">
+            <i v-if="item.subitems && item.subitems.length > 0" class="item-mark" :class="isExpanded(item) ? 'expand' : 'collapse'" @click.stop="toggleSubitems(item)"></i>
+            <i v-else class="item-mark"></i>
+            <a class="chapter-url" :href="item.href" @click.prevent="handleSelectChapter(item)">{{ item.label }}</a>
+          </div>
+
+          <!-- 3. Recursive step: same template, next nesting level -->
+          <!-- item.subitems 是 epub.js TOC 对象提供的，如果有 sub chapter，则 subitems 有值，v-if = true 引发下一轮递归: 执行 template -->
+          <div v-if="item.subitems && item.subitems.length > 0" v-scope="TocBranch(item.subitems, false, item)"></div>
+        </li>
+      </ul>
+    </template>
+
     <div class="main">
-      <div class="toc-button">
+      <div class="toc-button" @click="toggleTOC()">
         <svg viewBox="0 0 1490 1024" width="16" height="16">
           <title>X</title>
           <path d="M0 65.163636C0 29.174747 29.084579 0 65.19808 0L1424.256465 0C1460.264401 0 1489.454545 29.247991 1489.454545 65.163636 1489.454545 101.152526 1460.369967 130.327273 1424.256465 130.327273L65.19808 130.327273C29.190144 130.327273 0 101.079282 0 65.163636L0 65.163636ZM0 512C0 476.01111 29.084579 446.836364 65.19808 446.836364L1424.256465 446.836364C1460.264401 446.836364 1489.454545 476.084354 1489.454545 512 1489.454545 547.98889 1460.369967 577.163636 1424.256465 577.163636L65.19808 577.163636C29.190144 577.163636 0 547.915646 0 512L0 512ZM0 958.836364C0 922.847474 29.084579 893.672727 65.19808 893.672727L1424.256465 893.672727C1460.264401 893.672727 1489.454545 922.920718 1489.454545 958.836364 1489.454545 994.825253 1460.369967 1024 1424.256465 1024L65.19808 1024C29.190144 1024 0 994.752009 0 958.836364L0 958.836364Z"></path>
@@ -51,14 +83,17 @@
     <button class="tool-bar-btn drag-me" id="drag-me">
       <i class="material-icons">drag_handle</i>
     </button>
-    <button class="tool-bar-btn" data-full-screen="false" id="full-screen">
-      <i class="material-icons" title="full screen">fullscreen</i>
-      <i class="material-icons hidden" title="exit full screen">fullscreen_exit</i>
+
+    <button type="button" class="tool-bar-btn" id="full-screen" v-scope="fullScreenScope()" @click="toggleFullscreen">
+      <i class="material-icons" title="full screen" :class="{ hidden: isFullscreen }">fullscreen</i>
+      <i class="material-icons" title="exit full screen" :class="{ hidden: !isFullscreen }">fullscreen_exit</i>
     </button>
+
+
     <button class="tool-bar-btn modal-trigger" id="setting" modal-target="setting-panel" title="setting">
       <i class="material-icons">settings</i>
     </button>
-    <button class="tool-bar-btn" id="book-mark-list" title="bookmark list">
+    <button class="tool-bar-btn" id="book-mark-list" title="bookmark list" v-scope @click="togglePanel()">
       <i class="material-icons">format_list_bulleted</i>
     </button>
     <button class="tool-bar-btn" id="book-mark" title="add bookmark">
@@ -67,12 +102,12 @@
     <button class="tool-bar-btn modal-trigger" id="color" modal-target="color-panel" title="background color">
       <i class="material-icons">color_lens</i>
     </button>
-    <button class="tool-bar-btn" id="exit" title="exit">
+    <button class="tool-bar-btn" id="exit" title="exit" v-scope @click="backToIndexPage()">
       <i class="material-icons">exit_to_app</i>
     </button>
   </div>
 
-  <!--设置panel-->
+  <!--setting panel-->
   <div class="modal" id="setting-panel">
     <div class="modal-header">Setting</div>
     <div class="modal-content">
@@ -162,7 +197,7 @@
         <div class="tab-panel" id="other">
           <div class="other-control">
             <div class="other-row">
-              <span class="second-msg">Popup</span>
+              <span class="second-msg">Text Selection Highlight</span>
               <div class="ctrl-btns">
                 <button class="btn-tip small" id="toggle-popup">enabled</button>
               </div>
@@ -199,10 +234,10 @@
   </div>
 
   <!--book-mark-panel-->
-  <div class="book-mark-panel hide" id="book-mark-panel">
+  <div class="book-mark-panel" id="book-mark-panel" v-scope :class="{hide: !isPanelOpen}">
     <div class="book-mark-head clear">
       Bookmarks
-      <i class="material-icons book-mark-panel-close right">close</i>
+      <i class="material-icons book-mark-panel-close right" @click="togglePanel()">close</i>
     </div>
     <ul class="book-mark-content">
     </ul>
@@ -227,51 +262,43 @@
   </div>
 
   <!--color-panel-->
-  <div class="modal" id="color-panel">
+  <div class="modal" id="color-panel" v-scope="colorPanelScope()">
     <div class="modal-header">Color</div>
     <div class="modal-content">
-
       <div>
-        <!--background color-->
+        <!-- background color -->
         <div class="color-row">
           <ul class="color-list background" title="select background color">
-            <li class="color-item"></li>
-            <li class="color-item"></li>
-            <li class="color-item"></li>
-            <li class="color-item"></li>
-            <li class="color-item custom-color-item" title="pick your color"></li>
+            <li v-for="(item, idx) in presetCounts.background" :key="`bg-${idx}`" class="color-item" :class="{ selected: isSelected('background', idx) }" @click="selectItem('background', idx, $event)"></li>
+            <li class="color-item custom-color-item" :class="{ selected: isSelected('background', 'custom') }" title="pick your color" @click="selectItem('background', 'custom', $event)"></li>
           </ul>
         </div>
-        <!--font color-->
+
+        <!-- font color -->
         <div class="color-row">
           <ul class="color-list font" title="select font color">
-            <li class="color-item"></li>
-            <li class="color-item"></li>
-            <li class="color-item"></li>
-            <li class="color-item"></li>
-            <li class="color-item custom-color-item" title="pick your color"></li>
+            <li v-for="(item, idx) in presetCounts.font" :key="`font-${idx}`" class="color-item" :class="{ selected: isSelected('font', idx) }" @click="selectItem('font', idx, $event)"></li>
+            <li class="color-item custom-color-item" :class="{ selected: isSelected('font', 'custom') }" title="pick your color" @click="selectItem('font', 'custom', $event)"></li>
           </ul>
         </div>
-        <!--highlight color-->
+
+        <!-- highlight color -->
         <div class="color-row">
           <ul class="color-list highlight" title="select highlight color">
-            <li class="color-item custom-color-item bg-red"></li>
-            <li class="color-item custom-color-item bg-yellow"></li>
-            <li class="color-item custom-color-item bg-green"></li>
-            <li class="color-item custom-color-item bg-blue"></li>
-            <li class="color-item custom-color-item bg-orange"></li>
+            <li v-for="(cls, idx) in highlightClasses" :key="`hl-${idx}`" class="color-item custom-color-item" :class="[cls, { selected: isSelected('highlight', idx) }]" @click="selectItem('highlight', idx, $event)"></li>
           </ul>
         </div>
       </div>
 
-      <div id="color-picker" class="color-picker"></div>
-
+      <div id="color-picker" class="color-picker" v-scope></div>
     </div>
+
     <div class="modal-footer">
-      <button class="btn-tip modal-close color-save" modal-target="color-panel">Save</button>
-      <button class="btn-tip modal-close" modal-target="color-panel">Cancel</button>
+      <button type="button" class="btn-tip modal-close color-save" modal-target="color-panel" @click="saveColor">Save</button>
+      <button type="button" class="btn-tip modal-close" modal-target="color-panel" @click="cancelColor">Cancel</button>
     </div>
   </div>
+
 
   <!--select menu-->
   <div class="select-menu" id="select-menu">
@@ -296,12 +323,19 @@
 
   <!-- /// app /// -->
 
+  <!--
+    pretite-vue: https://github.com/vuejs/petite-vue
+    WARNING: 当 petite-vue 要使用 reactive 时，必须使用 petite-vue 自带的 reactive，不能用 vue/reactivity，防止版本不匹配问题导致出问题
+      即: import { createApp, reactive } from "@vue/petite-vue";
+      不能用: import { reactive } from "@vue/reactivity";
+   -->
   <!-- must appear BEFORE any <script type="module"> -->
   <script type="importmap">
     {
       "imports": {
         "@/": "./js/",
-        "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js"
+        "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js",
+        "@vue/petite-vue": "./js/vendor/vue/petite-vue.es.js"
       }
     }
   </script>

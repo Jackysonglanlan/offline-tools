@@ -1,12 +1,31 @@
-import TOC from "@/app/reader/toc.js";
+import { createApp, reactive } from "@vue/petite-vue";
+import { State as TOCState } from "@/app/reader/toc.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook } from "@/app/state/reader-store.js";
-import { watch } from "@/app/state/watch.js";
 
 // 记录书签信息
 // 以 book-marks 为键存储在 localStorage，值得 JSON 字符串
 // 序列化之前的对象以书籍的bookKey为属性，属性的值为MarkItem对象数组
 // MarkItem使用id为当前时间作为id
+
+export function mountBookMarkBtn(btnEl, panelEl, deps, ctx) {
+	const store = reactive({
+		isPanelOpen: false,
+	});
+
+	const btnApp = createApp(btnScope(store, deps, ctx));
+	btnApp.mount(btnEl);
+
+	const panelApp = createApp(panelScope(store, deps, ctx));
+	panelApp.mount(panelEl);
+
+	ctx.onDispose(() => {
+		btnApp.unmount();
+		panelApp.unmount();
+	});
+
+	return { btnApp, panelApp };
+}
 
 function MarkItem(cfi, posY) {
 	this.id = Date.now();
@@ -15,14 +34,38 @@ function MarkItem(cfi, posY) {
 	this.posY = posY;
 }
 
-function BookMark() {}
+function btnScope(store, { book }, ctx) {
+	return {
+		togglePanel: () => {
+			store.isPanelOpen = !store.isPanelOpen;
+		},
+	};
+}
 
-watch(
-	() => [activeBook.value],
-	([book]) => {
-		handleEvents(book);
-	},
-);
+function panelScope(store, { book }, ctx) {
+	return {
+		get isPanelOpen() {
+			return store.isPanelOpen;
+		},
+
+		togglePanel: () => {
+			store.isPanelOpen = !store.isPanelOpen;
+		},
+
+		refreshMarkPanel: () => {
+			console.log("TODO");
+		},
+	};
+}
+
+export function BookMark() {}
+
+// watch(
+// 	() => [activeBook.value],
+// 	([book]) => {
+// 		handleEvents(book);
+// 	},
+// );
 
 BookMark.init = () => {
 	refreshMarkPanel();
@@ -52,25 +95,12 @@ function handleEvents(book) {
 		refreshMarkPanel();
 	});
 
-	// tool-bar 书签按钮的事件处理程序——展开书签列表
-	document.getElementById("book-mark-list").addEventListener("click", (e) => {
-		const panel = document.getElementById("book-mark-panel");
-		panel.classList.remove("hide");
-
-		e.preventDefault();
-		e.stopPropagation();
-	});
-
 	// 书签面板的事件处理程序
 	document.getElementById("book-mark-panel").addEventListener("click", (e) => {
 		const panel = document.getElementById("book-mark-panel"),
 			modal = document.getElementById("book-mark-modal"),
 			target = e.target,
 			ul = document.getElementsByClassName("book-mark-content")[0];
-
-		// 关闭面板
-		if (target.className?.indexOf("book-mark-panel-close") !== -1)
-			panel.classList.add("hide");
 
 		// 删除书签
 		if (target.className?.indexOf("book-mark-panel-delete") !== -1) {
@@ -96,8 +126,6 @@ function handleEvents(book) {
 			const cfi = target.parentNode.parentNode.getAttribute("data-cfi");
 			const prevCfi = book.renderer.currentChapterCfiBase;
 
-			TOC.side.bookMarkFlag = false;
-
 			book.gotoCfi(cfi).then(() => {
 				// 当跳转前与跳转后是相同页面时由于不能触发修改bookMarkFlag的值，因此需要单独处理
 				if (cfi.indexOf(prevCfi) !== -1) {
@@ -109,11 +137,11 @@ function handleEvents(book) {
 
 				// 在页面切换后定位 todo 更好的处理方式,观察者模式？
 				setTimeout(function () {
-					if (TOC.side.bookMarkFlag) {
+					if (TOCState.bookMarkFlag) {
 						const posY =
 							target.parentNode.parentNode.getAttribute("data-pos-y");
 						utils.setYScroll(posY);
-						TOC.side.bookMarkFlag = false;
+						TOCState.bookMarkFlag = false;
 					} else {
 						setTimeout(arguments.callee, 10);
 					}
@@ -233,5 +261,3 @@ BookMark.removeBookMarks = (bookKey) => {
 		}
 	}
 };
-
-export default BookMark;

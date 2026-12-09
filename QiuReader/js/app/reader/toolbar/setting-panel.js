@@ -130,6 +130,10 @@ function _initStyle(document) {
 			};
 		});
 
+	document.getElementById("toggle-popup").textContent = readerStore.popup
+		? "enabled"
+		: "disabled";
+
 	// 对是否显示 popup 的设置
 	document.getElementById("toggle-popup").addEventListener("click", () => {
 		readerStore.popup = !readerStore.popup;

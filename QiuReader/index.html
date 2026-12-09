@@ -18,6 +18,10 @@
 </head>
 
 <body>
+  <div id="modals-root">
+    <div v-scope="bookInfoModal.scope()"></div>
+    <div v-scope="overlayScope()"></div>
+  </div>
 
   <header class="fixed-navbar">
     <nav class="navbar">
@@ -28,7 +32,12 @@
         <li class="navbar-content"></li>
         <li class="navbar-right">
           <label class="btn-prime file-btn">add your book
-            <input type="file" accept="application/epub+zip" id="add-book">
+            <!--
+              因为选文件要弹框，所以用 @change，不能用 @click:
+              @click fires when the file dialog opens — before the user picks a file — so e.target.files will be empty (FileList { length: 0 })
+              at that moment.
+             -->
+            <input type="file" accept="application/epub+zip" id="add-book" v-scope @change="addBook($event.target.files[0])">
           </label>
         </li>
       </ul>
@@ -44,35 +53,43 @@
   </header>
 
   <main>
-    <div class="welcome hidden">
+    <div class="welcome" v-scope :class="{hidden: !isVisible}">
       <div class="welcome-info">
         <p>There is no book here ~</p>
       </div>
     </div>
-    <div class="book-list">
-      <!--这是一本书籍-->
-    </div>
-  </main>
 
-  <div class="modal" id="edit-book-info">
-    <div class="modal-header">Information</div>
-    <div class="modal-content">
-      <div>
-        <div class="input-group">
-          <label for="book-title">Title</label>
-          <input type="text" id="book-title">
+    <div class="book-list" v-scope>
+      <div v-for="book in books" :key="book.key" class="book" :data-key="book.key" v-scope="BookCard(book)"></div>
+    </div>
+
+    <template id="book-card-template">
+      <div class="book-head" :class="book.bgClass">
+        <div class="cover">
+          <div class="cover-border">
+            <div class="book-title">{{ book.name }}</div>
+          </div>
         </div>
-        <div class="input-group">
-          <label for="book-author">Author</label>
-          <input type="text" id="book-author">
+        <div class="mask-content">
+          <div class="mak-top clear">
+            <i class="icon-delete right" title="delete" @click.stop="onDelete(book)"></i>
+            <i class="icon-edit right modal-trigger" modal-target="edit-book-info" title="edit title and author" @click.stop="onEdit(book)"></i>
+          </div>
+          <div class="mask-bottom">
+            <button type="button" class="open-book btn-flat" @click.stop="onOpen(book)">OPEN BOOK</button>
+          </div>
+        </div>
+        <div class="mask"></div>
+      </div>
+      <div class="book-body">
+        <div class="author-box">
+          <span>Author：</span><span>{{ book.author }}</span>
         </div>
       </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-tip modal-close save-book-info" modal-target="edit-book-info">Save</button>
-      <button class="btn-tip modal-close" modal-target="edit-book-info">Cancel</button>
-    </div>
-  </div>
+      <div class="book-control"></div>
+    </template>
+
+  </main>
 
   <script type="text/javascript" src="js/vendor/JSZip/jszip.js"></script>
   <script type="text/javascript" src="js/vendor/epub.js/epub.js"></script>
@@ -85,7 +102,8 @@
     {
       "imports": {
         "@/": "./js/",
-        "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js"
+        "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js",
+        "@vue/petite-vue": "./js/vendor/vue/petite-vue.es.js"
       }
     }
   </script>

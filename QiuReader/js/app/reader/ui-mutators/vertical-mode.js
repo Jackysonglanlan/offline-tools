@@ -1,5 +1,5 @@
-import QiuPen from "@/app/reader/highlight.js";
-import Location from "@/app/reader/location.js";
+import QiuPen from "@/app/common/highlight.js";
+import Location from "@/app/common/location.js";
 import UIUtils from "@/app/reader/ui-mutators/utils.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook, readerStore } from "@/app/state/reader-store.js";

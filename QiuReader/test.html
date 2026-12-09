@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>QiuReader</title>
+  <link rel="stylesheet" href="css/font/icon-font.css">
+  <link rel="stylesheet" href="css/base/reset.css">
+  <link rel="stylesheet" href="css/modules/common.css">
+  <link rel="stylesheet" href="css/modules/background.css">
+  <link rel="stylesheet" href="css/modules/button.css">
+  <link rel="stylesheet" href="css/modules/color.css">
+  <link rel="stylesheet" href="css/modules/icon.css">
+  <link rel="stylesheet" href="css/modules/modal.css">
+  <link rel="stylesheet" href="css/modules/form.css">
+  <link rel="stylesheet" href="css/pages/index.css">
+  <link rel="shortcut icon" sizes="96x96" href="favicon.png" />
+</head>
+
+<body>
+  <div id="modals-root">
+    <div v-scope="bookInfoModal.scope()"></div>
+    <div v-scope="overlayScope()"></div>
+  </div>
+
+  <!-- must appear BEFORE any <script type="module"> -->
+  <script type="importmap">
+    {
+      "imports": {
+        "@/": "./js/",
+        "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js",
+        "@vue/petite-vue": "./js/vendor/vue/petite-vue.es.js"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import { createApp } from "@vue/petite-vue";
+    import { createBookInfoModal } from "@/app/ui/modules/book-edit-modal/scope.js";
+    import { createOverlayScope } from "@/app/ui/modules/modal/scope.js";
+    import { ensureTemplateMounted } from "@/app/ui/modules/template-loader.js";
+
+    await ensureTemplateMounted(
+      new URL("./js/app/ui/modules/modal/template.html", import.meta.url),
+      "modal-template"
+    );
+
+    const bookInfoModal = await createBookInfoModal({
+      getBookMeta: () => ({ title: "Sample Book", author: "Author" }),
+      onSaveMeta: (meta) => console.log("Saved:", meta),
+    });
+
+    const app = createApp({
+      bookInfoModal,
+      overlayScope: createOverlayScope(),
+    });
+
+    app.mount("#modals-root");
+
+    setTimeout(() => {
+      bookInfoModal.open()
+    }, 100);
+  </script>
+
+
+</body>
+
+</html>

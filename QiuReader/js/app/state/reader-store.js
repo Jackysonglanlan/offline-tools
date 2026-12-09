@@ -1,4 +1,4 @@
-import { markRaw, reactive, shallowRef } from "@vue/reactivity";
+import { reactive, shallowRef } from "@vue/reactivity";
 import { triggerableField } from "@/app/state/triggerable-field.js";
 
 // Non-proxied reference to the active epub.js Book instance
@@ -26,7 +26,7 @@ export const readerStore = reactive({
 	style: false,
 
 	chapterDisplayed: false, // set true when epub.js trigger renderer:chapterDisplayed
-	popup: true,
+	popup: false, // highlight text select
 	sideToc: true,
 });
 

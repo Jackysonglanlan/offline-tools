@@ -1,10 +1,9 @@
+import QiuPen from "@/app/common/highlight.js";
+import Location from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
-import QiuPen from "@/app/reader/highlight.js";
-import Location from "@/app/reader/location.js";
 import Pagination from "@/app/reader/pagination.js";
-import TOC from "@/app/reader/toc.js";
+import { mountTOC } from "@/app/reader/toc.js";
 import Toolbar from "@/app/reader/toolbar/index.js";
-import { loadUiMutators } from "@/app/reader/ui-mutators/bootstrap.js";
 import { openBook, readerStore } from "@/app/state/reader-store.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
@@ -34,8 +33,38 @@ function fixCopyPaste(document) {
 }
 fixCopyPaste(document);
 
+async function beforeBookLoad(ctx) {
+	Pagination.init();
+	QiuPen.init();
+	QiuModal.init();
+	EPubHooks.init();
+}
+
+async function afterBookLoad(ctx, book) {
+	Toolbar.init(ctx, book);
+	mountTOC(ctx, "#toc", { book });
+}
+
+async function afterBookDisplayed(ctx, book) {}
+
+function renderBook(ctx, book) {
+	// 设置样式
+	book.setStyle("background-color", "transparent"); // 背景透明
+
+	// 显示内容
+	const page = $$("#epub-page");
+	book.renderTo(page);
+
+	// 跳转到上一次阅读点
+	if (Location.getCurrentLocation() != null) {
+		const pos = Location.getCurrentLocation();
+		book.gotoCfi(pos.cfi);
+	}
+}
+
 async function init() {
-	await bootstrapReader(readerStore);
+	const ctx = createAppContext();
+	await beforeBookLoad(ctx);
 
 	await BookDB.open();
 
@@ -48,54 +77,16 @@ async function init() {
 		restore: false,
 	});
 
-	book.on("renderer:chapterDisplayed", () => {
-		TOC.side.visible = readerStore.sideToc;
-		TOC.side.bookMarkFlag = true;
-		TOC.side.anchorFlag = true;
+	await afterBookLoad(ctx, book);
+
+	book.on("renderer:chapterDisplayed", async () => {
+		await afterBookDisplayed(ctx, book);
 
 		// 通知发生了 renderer:chapterDisplayed
 		readerStore.force_chapterDisplayed();
-
-		setTimeout(() => {
-			// 在tocSide.visible已经设置为用户定义的状态之后再允许动画效果，避免出现toc栏闪动动画
-			document.getElementsByTagName("main")[0].classList.add("with-animation");
-		}, 500);
 	});
 
-	renderBook(book);
-}
-
-async function bootstrapReader() {
-	const ctx = createAppContext();
-
-	Toolbar.init();
-	TOC.init();
-	Pagination.init();
-	QiuPen.init();
-	QiuModal.init();
-	EPubHooks.init();
-
-	await loadUiMutators(ctx);
-}
-
-function renderBook(book) {
-	// 设置样式
-	book.setStyle("background-color", "transparent"); // 背景透明
-
-	// 根据设置确定按钮内容
-	document.getElementById("toggle-popup").textContent = readerStore.popup
-		? "enabled"
-		: "disabled";
-
-	// 显示内容
-	const page = $$("#epub-page");
-	book.renderTo(page);
-
-	// 跳转到上一次阅读点
-	if (Location.getCurrentLocation() != null) {
-		const pos = Location.getCurrentLocation();
-		book.gotoCfi(pos.cfi);
-	}
+	renderBook(ctx, book);
 }
 
 await init();

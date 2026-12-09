@@ -1,0 +1,14 @@
+<template id="modal-template">
+  <div class="modal" :id="id" :style="modalStyle">
+    <div class="modal-header">{{ title }}</div>
+
+    <!-- Dynamic inner body template + scope -->
+    <div class="modal-content">
+      <div v-if="contentScope" v-scope="contentScope"></div>
+    </div>
+
+    <div class="modal-footer" v-if="actions.length > 0">
+      <button v-for="(act, idx) in actions" :key="idx" type="button" class="btn-tip modal-close" :class="act.className || ''" :disabled="Boolean(act.disabled)" @click="act.onClick()">{{ act.label }}</button>
+    </div>
+  </div>
+</template>

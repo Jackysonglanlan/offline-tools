@@ -1,44 +1,13 @@
-import QiuPen from "@/app/reader/highlight.js";
-import Location from "@/app/reader/location.js";
-import BookMark from "@/app/reader/toolbar/bookMark.js";
+import QiuPen from "@/app/common/highlight.js";
+import Location from "@/app/common/location.js";
+import { BookMark } from "@/app/reader/toolbar/book-mark.js";
 import "@/app/reader/utils.js";
-
-const bookStr = `
-<div class="book-head {background}">
-  <div class="cover">
-    <div class="cover-border">
-      <div class="book-title">{book-name}</div>
-    </div>
-  </div>
-  <div class="mask-content">
-    <div class="mak-top clear">
-      <i class="icon-delete right" title="delete"></i>
-      <i class="icon-edit right modal-trigger" modal-target="edit-book-info" title="edit title and author"></i>
-    </div>
-    <div class="mask-bottom">
-      <button class="open-book btn-flat">OPEN BOOK</button>
-    </div>
-  </div>
-  <div class="mask"></div>
-</div>
-<div class="book-body">
-  <div class="author-box"><span>Author：</span><span>{author}</span></div>
-</div>
-<div class="book-control"></div>
-`;
-
-// 对应书籍列表页面的欢迎面板
-const welcome = {
-	isVisible: true,
-};
-
-Object.defineProperty(welcome, "visible", {
-	set: function (val) {
-		this.isVisible = val;
-		const welcome = document.getElementsByClassName("welcome")[0];
-		welcome.className = val ? "welcome" : "welcome hidden";
-	},
-});
+import { createApp, reactive } from "@vue/petite-vue";
+import { mountBookList } from "@/app/index/book-list.js";
+import { createBookInfoModal } from "@/app/ui/modules/book-edit-modal/scope.js";
+import { createOverlayScope } from "@/app/ui/modules/modal/scope.js";
+import { ensureTemplateMounted } from "@/app/ui/modules/template-loader.js";
+import bookDB from "./common/bookDB.js";
 
 // epub file as a book object, will be saved to indexedDB
 //
@@ -50,208 +19,171 @@ function Book(key, name, author, content) {
 	this.content = content;
 }
 
-// 添加书籍按钮的事件处理程序
-$$("#add-book").addEventListener("change", (e) => {
-	const firstFile = e.target.files[0];
-
-	if (!window.FileReader) {
-		alert(
-			`Your browser does not support the required features.
+// TODO: extract to index/add-book-btn.js
+function _initAddBookBtn(ctx) {
+	const app = createApp({
+		addBook: (file) => {
+			if (!window.FileReader) {
+				alert(
+					`Your browser does not support the required features.
     Please use a modern browser such as Google Chrome, or Mozilla Firefox`,
-		);
-		return;
-	}
-
-	const reader = new FileReader();
-	reader.readAsArrayBuffer(firstFile);
-
-	reader.onload = (e) => {
-		const book = ePub({
-			bookPath: e.target.result,
-		});
-
-		book.getMetadata().then(async (metadata) => {
-			const key = `${Date.now()}`,
-				name = metadata.bookTitle,
-				author = metadata.creator,
-				article = new Book(key, name, author, e.target.result);
-			console.log(`book metadata:`);
-			console.log(metadata);
-
-			addBookToPage(article);
-
-			await bookDB.open();
-			try {
-				bookDB.addBook(article);
-				console.log("add book successfully!");
-			} catch (e) {
-				console.error(`some error occured:${e}`);
+				);
+				return;
 			}
-		});
-	};
 
-	reader.onerror = () => {
-		alert("Σ(っ °Д °;)っ Some error occured, please try again!");
-	};
-});
+			const reader = new FileReader();
+			reader.readAsArrayBuffer(file);
 
-// 打开书籍按钮的事件处理程序（事件委托）
-$$(".book-list").addEventListener("click", (e) => {
-	const target = e.target;
+			reader.onload = (e) => {
+				const epubBook = ePub({
+					bookPath: e.target.result,
+				});
 
-	if (
-		target?.nodeName.toLocaleLowerCase() === "button" &&
-		target.className.indexOf("open-book") !== -1
-	) {
-		const book = target.parentNode.parentNode.parentNode.parentNode;
-		localStorage.setItem("reading", book.getAttribute("data-key")); // 更改阅读信息的存储位置
-		location.href = "reader.html";
-	}
-});
+				epubBook.getMetadata().then(async (metadata) => {
+					const key = `${Date.now()}`,
+						name = metadata.bookTitle,
+						author = metadata.creator,
+						book = new Book(key, name, author, e.target.result);
+					console.log(`book metadata:`);
+					console.log(metadata);
 
-// 删除书籍的事件处理程序（事件委托）
-$$(".book-list").addEventListener("click", async (e) => {
-	const target = e.target;
-	if (
-		target?.nodeName.toLocaleLowerCase() === "i" &&
-		target.className.indexOf("delete") !== -1
-	) {
-		const book = target.parentNode.parentNode.parentNode.parentNode;
+					bookList.addBook(book);
 
-		await bookDB.open();
+					await bookDB.open();
+					try {
+						bookDB.addBook(book);
+						console.log("add book successfully!");
+					} catch (e) {
+						console.error(`some error occured:${e}`);
+					}
+				});
+			};
 
-		const key = book.getAttribute("data-key");
+			reader.onerror = () => {
+				alert("Σ(っ °Д °;)っ Some error occured, please try again!");
+			};
+		},
+	});
 
-		try {
-			await bookDB.deleteBook(key);
-			$$(".book-list").removeChild(book);
-			// 检查是否书籍列表是否为空，判断是否展示 welcome 面板
-			welcome.visible = document.getElementsByClassName("book").length === 0;
+	app.mount($$("#add-book"));
+	ctx?.onDispose(() => {
+		app.unmount();
+	});
+}
 
-			// 删除本地存储的阅读信息（进度、书签等）
-			BookMark.removeBookMarks(key); // 删除书签记录
-			Location.clear(key); // 删除阅读进度信息
-			QiuPen.clear(key);
-		} catch (e) {
-			alert("删除书籍失败，请刷新重试");
-			console.error(e);
-		}
-	}
-});
+// // 添加书籍按钮的事件处理程序
+// $$("#add-book").addEventListener("change", (e) => {});
 
-// 编辑书籍信息按钮的事件处理程序（事件委托）
-$$(".book-list").addEventListener("click", (e) => {
-	const target = e.target,
-		title = $$("#book-title"), // title 输入框
-		author = $$("#book-author"), // author 输入框
-		saveButton = $$(".save-book-info");
+let bookInfoModal;
+async function _initBookInfoModal() {
+	await ensureTemplateMounted(
+		new URL("./ui/modules/modal/template.html", import.meta.url),
+		"modal-template",
+	);
 
-	if (
-		target?.nodeName.toLocaleLowerCase() === "i" &&
-		target.className.indexOf("edit") !== -1
-	) {
-		const book = target.parentNode.parentNode.parentNode.parentNode;
+	bookInfoModal = await createBookInfoModal({
+		onSaveMeta: async ({ name, author, bookKey }) => {
+			await bookDB.open();
 
-		QiuModal.open("edit-book-info");
+			try {
+				// book 为 indexedDB 中的 Book 对象
+				const book = await bookDB.getBook(bookKey);
+				book.name = name;
+				book.author = author;
 
-		title.value =
-			book.firstElementChild.firstElementChild.firstElementChild.firstElementChild.innerHTML;
-		author.value =
-			book.firstElementChild.nextElementSibling.firstElementChild.lastElementChild.innerHTML;
-		saveButton.setAttribute("data-key", book.getAttribute("data-key"));
-	}
-});
+				// 更新 db
+				await bookDB.updateBook(book);
 
-// 编辑书籍信息模态框的Save按钮的事件处理程序
-$$(".save-book-info").addEventListener("click", async (e) => {
-	const saveButton = e.target,
-		title = document.getElementById("book-title"), // title 输入框
-		author = document.getElementById("book-author"), // author 输入框
-		bookList = document.getElementsByClassName("book-list")[0],
-		key = saveButton.getAttribute("data-key");
+				// ui model
+				bookList.updateBook(bookKey, book);
 
-	const book = Array.from(bookList.childNodes).filter((n) => {
-		return n.nodeType === 1 && n.getAttribute("data-key") === key;
-	})[0];
+				console.log("更新书籍信息成功");
+			} catch (e) {
+				alert("保存信息失败，请刷新重试= =");
+				console.error(e);
+			}
+		},
+	});
 
-	await bookDB.open();
+	const app = createApp({
+		bookInfoModal,
+		overlayScope: createOverlayScope(),
+	});
 
-	try {
-		// result 为 indexedDB 中的 Book 对象
-		const result = await bookDB.getBook(key);
-		result.name = title.value;
-		result.author = author.value;
+	app.mount("#modals-root");
+}
 
-		// 更新书籍信息
-		await bookDB.updateBook(result);
+let bookList;
+async function _initBookList() {
+	bookList = mountBookList($$(".book-list"), {
+		onOpenBook(book) {
+			localStorage.setItem("reading", book.key); // 更改阅读信息的存储位置
+			location.href = "reader.html";
+		},
+		onEditBook(book) {
+			bookInfoModal.open(book);
+		},
+		async onDeleteBook(book, isEmpty) {
+			welcomeScope.isVisible = isEmpty;
 
-		book.firstElementChild.firstElementChild.firstElementChild.firstElementChild.textContent =
-			title.value;
-		book.firstElementChild.nextElementSibling.firstElementChild.lastElementChild.textContent =
-			author.value;
+			// delete book from storage
+			await bookDB.open();
 
-		console.log("更新书籍信息成功");
-	} catch (e) {
-		alert("保存信息失败，请刷新重试= =");
-		console.error(e);
-	}
-});
+			try {
+				const key = book.key;
+				await bookDB.deleteBook(key);
 
-// 打开页面时初始化书籍列表
-async function init(bookDB, QiuModal) {
-	QiuModal.init();
+				BookMark.removeBookMarks(key);
+				Location.clear(key); // 删除阅读进度信息
+				QiuPen.clear(key);
+			} catch (e) {
+				alert("删除书籍失败，请刷新重试");
+				console.error(e);
+			}
+		},
+	});
+}
+
+// 欢迎面板
+let welcomeScope;
+function _initWelcomePanel(ctx) {
+	welcomeScope = reactive({
+		isVisible: false,
+	});
+
+	const app = createApp(welcomeScope);
+
+	app.mount($$("welcome"));
+	ctx?.onDispose(() => {
+		app.unmount();
+	});
+}
+
+async function loadAllBooksFromDB(bookDB) {
+	_initAddBookBtn();
+
+	await _initBookInfoModal();
+	await _initBookList();
+	_initWelcomePanel();
 
 	await bookDB.open();
 
 	const books = await bookDB.getBooks();
+	welcomeScope.isVisible = books.length === 0;
 
 	try {
-		welcome.visible = books.length === 0;
+		// book.key 是添加时的 timestamp，按 key 排序
 		books.sort((a, b) => {
 			const keyA = parseInt(a.key, 10),
 				keyB = parseInt(b.key, 10);
 			return keyA - keyB;
 		});
-		books.forEach(addBookToPage);
+
+		books.forEach(bookList.addBook);
 	} catch (e) {
 		alert("获取书籍信息失败，请尝试刷新页面");
 		console.error(e);
 	}
 }
 
-// 向页面添加一本书籍
-function addBookToPage(bookObj) {
-	const list = $$(".book-list"),
-		book = document.createElement("div");
-
-	const bg = `bg-${nextBG()}`;
-
-	// TODO: use book image as background image
-
-	welcome.visible = false; // 确保关闭了 welcome 面板
-	book.className = "book";
-	book.setAttribute("data-key", bookObj.key);
-	// 添加书籍名，其他信息
-	const str = bookStr
-		.replace("{book-name}", bookObj.name)
-		.replace("{author}", bookObj.author)
-		.replace("{background}", bg);
-	book.innerHTML = str;
-	list.appendChild(book);
-}
-
-// 获取下一张背景图序号
-const nextBG = (() => {
-	let number = 0;
-
-	return () => {
-		number += 1;
-		number = number % 5 ? number : 1;
-		return number;
-	};
-})();
-
-import bookDB from "./common/bookDB.js";
-import QiuModal from "./common/modal.js";
-
-await init(bookDB, QiuModal);
+await loadAllBooksFromDB(bookDB);

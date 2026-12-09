@@ -5,9 +5,12 @@ const PANEL_WIDTH = 256;
 const MARGIN = 5;
 const BOX_WIDTH = 15;
 
-function QiuColorPicker() {}
+export function mountColorPicker(rootEl, deps, ctx) {
+	buildColorCanvasTo(rootEl, deps);
+	ctx.onDispose(() => {});
+}
 
-QiuColorPicker.init = (ele, onColorChange) => {
+function buildColorCanvasTo(ele, { colorSetter }) {
 	const element = typeof ele === "object" ? ele : document.getElementById(ele);
 	element.dataset.color = "rgba(255,255,255,1)";
 
@@ -20,12 +23,10 @@ QiuColorPicker.init = (ele, onColorChange) => {
 	paintPanel(canvas, "rgba(255,0,0,1)", BAR_WIDTH + MARGIN, 0);
 	paintBox(canvas, "rgba(230,111,111,1)", canvas.width - BOX_WIDTH, 0);
 
-	QiuColorPicker.onChange = onColorChange;
-	canvas.addEventListener("click", QiuColorPicker.clickHandler);
-};
+	canvas.addEventListener("click", (e) => canvasClickHandler(e, colorSetter));
+}
 
-// 响应点击的事件处理程序
-QiuColorPicker.clickHandler = (event) => {
+function canvasClickHandler(event, colorSetter) {
 	const pos = {
 		x: event.offsetX || event.layerX,
 		y: event.offsetY || event.layerY,
@@ -48,9 +49,11 @@ QiuColorPicker.clickHandler = (event) => {
 	console.log("color: ", canvas.dataset.color);
 
 	paintBox(canvas, canvas.dataset.color, canvas.width - BOX_WIDTH, 0);
-	typeof QiuColorPicker.onChange === "function" &&
-		QiuColorPicker.onChange(canvas.dataset.color);
-};
+	// typeof QiuColorPicker.onChange === "function" &&
+	// 	QiuColorPicker.onChange(canvas.dataset.color);
+
+	colorSetter(canvas.dataset.color);
+}
 
 // 默认为 15 * 256 的矩形
 function paintBar(canvas, x1, y1, x2, y2) {
@@ -125,5 +128,3 @@ function getColorAtPoint(canvas, pos, area) {
 		")"
 	);
 }
-
-export default QiuColorPicker;
