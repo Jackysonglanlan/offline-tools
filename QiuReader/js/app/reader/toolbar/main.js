@@ -1,10 +1,13 @@
 import QiuDrag from "@/app/reader/toolbar/drag.js";
+import QiuTab from "@/app/reader/toolbar/tab.js";
 
 // tool-bar itself
 
 function MainBody() {}
 
 MainBody.init = () => {
+	new QiuTab("setting-tab");
+
 	// 启动拖拽
 	new QiuDrag("tool-bar", window.innerWidth, window.innerHeight);
 

@@ -1,10 +1,10 @@
-import { createAppContext } from "@/app/common/lifecycle.js";
+import { createAppContext } from "@/app/context.js";
 import QiuPen from "@/app/reader/highlight.js";
 import Location from "@/app/reader/location.js";
 import Pagination from "@/app/reader/pagination.js";
 import TOC from "@/app/reader/toc.js";
 import Toolbar from "@/app/reader/toolbar/index.js";
-import PageModifier from "@/app/reader/toolbar/pageModifier.js";
+import { loadUiMutators } from "@/app/reader/ui-mutators/bootstrap.js";
 import { openBook, readerStore } from "@/app/state/reader-store.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
@@ -34,6 +34,50 @@ function fixCopyPaste(document) {
 }
 fixCopyPaste(document);
 
+async function init() {
+	await bootstrapReader(readerStore);
+
+	await BookDB.open();
+
+	const bookKey = localStorage.getItem("reading"); // 获取存储在 localStorage 中的当前阅读书籍的 key
+	// console.log(bookKey);
+
+	const result = await BookDB.getBook(bookKey);
+	const book = await openBook({
+		bookPath: result.content, // ebook file as ArrayBuffer
+		restore: false,
+	});
+
+	book.on("renderer:chapterDisplayed", () => {
+		TOC.side.visible = readerStore.sideToc;
+		TOC.side.bookMarkFlag = true;
+		TOC.side.anchorFlag = true;
+
+		// 通知发生了 renderer:chapterDisplayed
+		readerStore.force_chapterDisplayed();
+
+		setTimeout(() => {
+			// 在tocSide.visible已经设置为用户定义的状态之后再允许动画效果，避免出现toc栏闪动动画
+			document.getElementsByTagName("main")[0].classList.add("with-animation");
+		}, 500);
+	});
+
+	renderBook(book);
+}
+
+async function bootstrapReader() {
+	const ctx = createAppContext();
+
+	Toolbar.init();
+	TOC.init();
+	Pagination.init();
+	QiuPen.init();
+	QiuModal.init();
+	EPubHooks.init();
+
+	await loadUiMutators(ctx);
+}
+
 function renderBook(book) {
 	// 设置样式
 	book.setStyle("background-color", "transparent"); // 背景透明
@@ -54,38 +98,4 @@ function renderBook(book) {
 	}
 }
 
-// 进入页面后的一系列初始化操作
-async function init(BookDB) {
-	const key = localStorage.getItem("reading"); // 获取存储在 localStorage 中的当前阅读书籍的 key
-	// console.log(key);
-
-	Pagination.init();
-	QiuPen.init();
-	QiuModal.init();
-	EPubHooks.init();
-
-	await BookDB.open();
-
-	const result = await BookDB.getBook(key);
-
-	const book = await openBook({
-		bookPath: result.content,
-		restore: false,
-	});
-
-	renderBook(book);
-	bootReader(readerStore);
-}
-
-function bootReader(store) {
-	const ctx = createAppContext();
-
-	// 1. Core feature services (no UI dependencies)
-	const pageModifier = PageModifier.createPageModifier(store, ctx);
-	Toolbar.init(pageModifier.setStyle, pageModifier.setMargins);
-	TOC.init();
-
-	return ctx; // Caller can call ctx.destroy() when switching views or unmounting
-}
-
-await init(BookDB);
+await init();

@@ -1,6 +1,6 @@
 import QiuPen from "@/app/reader/highlight.js";
 import QiuColorPicker from "@/app/reader/toolbar/colorpicker.js";
-import PageModifier from "@/app/reader/toolbar/pageModifier.js";
+import UIUtils from "@/app/reader/ui-mutators/utils.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook } from "@/app/state/reader-store.js";
 import { watch } from "@/app/state/watch.js";
@@ -35,7 +35,7 @@ function handleEvents(book) {
 			const color = utils.getStyle(element, "background-color");
 
 			if (classList.contains("background"))
-				PageModifier.setColor(color, "background");
+				UIUtils.setColor(color, "background");
 
 			if (classList.contains("font")) setColor(color, "font");
 
@@ -44,10 +44,10 @@ function handleEvents(book) {
 				colors.forEach((c, i, arr) => {
 					arr[i] = utils.getStyle(c, "background-color");
 				});
-				PageModifier.setColor(colors.join("$"), "highlight");
+				UIUtils.setColor(colors.join("$"), "highlight");
 			}
 
-			PageModifier.setStyle();
+			UIUtils.setStyle();
 		}
 	});
 

@@ -19,12 +19,12 @@ const Location = {
 
 		for (let i = 0; i < localStorage.length; i++) {
 			if (localStorage.key(i) === `currentLocationCfi${bookKey}`) {
-				const value = localStorage.getItem(localStorage.key(i));
-				const result = {};
-				result.cfi = value.split(separator)[0];
-				result.posY = value.split(separator)[1];
+				const loc = localStorage.getItem(localStorage.key(i)).split(separator);
 
-				return result;
+				return {
+					cfi: loc[0],
+					posY: loc[1],
+				};
 			}
 		}
 

@@ -22,7 +22,6 @@ watch(
 			document.getElementsByClassName("toc")[0].appendChild(ul);
 
 			handleEvent(document, book);
-			handleUserDefinedSetting(book);
 			setCollapseStyle(); // 设置折叠的样式
 		});
 	},
@@ -35,47 +34,6 @@ Object.defineProperty(TOC.side, "visible", {
 		val ? main.classList.add("toc-on") : main.classList.remove("toc-on");
 	},
 });
-
-function handleUserDefinedSetting(book) {
-	// 用户自定义设置
-	book.on("renderer:chapterDisplayed", () => {
-		TOC.side.visible = readerStore.sideToc;
-		TOC.side.bookMarkFlag = true;
-		TOC.side.anchorFlag = true;
-
-		// 强制 trigger 以通知发生了 renderer:chapterDisplayed，否则依赖此事件的页面不会刷新
-		readerStore.notifyChapterDisplayed();
-
-		setTimeout(() => {
-			// 在tocSide.visible已经设置为用户定义的状态之后再允许动画效果，避免出现toc栏闪动动画
-			document.getElementsByTagName("main")[0].classList.add("with-animation");
-		}, 500);
-	});
-}
-
-// 目录列表展开或折叠时改变其高度
-//
-// collapse: true则折叠，false则展开
-function changeHeight(element, collapse) {
-	element.style.height = collapse ? "0" : `${utils.getListHeight(element)}px`;
-
-	// 下面的代码是为了解决由于transition造成的bug
-	const li = element.parentNode;
-	let liHeight = li.offsetHeight;
-	liHeight = collapse
-		? liHeight - utils.getListHeight(element)
-		: liHeight + utils.getListHeight(element);
-	li.setAttribute("data-height", `${liHeight}`); // 记录当前包含element的li元素应有的高度，以便element的父ul计算自己的高度
-
-	let parentList = element.parentNode.parentNode;
-	while (
-		parentList.classList.contains("chapter-list") &&
-		!parentList.classList.contains("root-list")
-	) {
-		parentList.style.height = `${utils.getListHeight(parentList)}px`;
-		parentList = parentList.parentNode.parentNode;
-	}
-}
 
 function handleEvent(document, book) {
 	// toc-button
@@ -165,6 +123,30 @@ function handleEvent(document, book) {
 			}
 		}
 	});
+}
+
+// 目录列表展开或折叠时改变其高度
+//
+// collapse: true则折叠，false则展开
+function changeHeight(element, collapse) {
+	element.style.height = collapse ? "0" : `${utils.getListHeight(element)}px`;
+
+	// 下面的代码是为了解决由于transition造成的bug
+	const li = element.parentNode;
+	let liHeight = li.offsetHeight;
+	liHeight = collapse
+		? liHeight - utils.getListHeight(element)
+		: liHeight + utils.getListHeight(element);
+	li.setAttribute("data-height", `${liHeight}`); // 记录当前包含element的li元素应有的高度，以便element的父ul计算自己的高度
+
+	let parentList = element.parentNode.parentNode;
+	while (
+		parentList.classList.contains("chapter-list") &&
+		!parentList.classList.contains("root-list")
+	) {
+		parentList.style.height = `${utils.getListHeight(parentList)}px`;
+		parentList = parentList.parentNode.parentNode;
+	}
 }
 
 // 生成目录

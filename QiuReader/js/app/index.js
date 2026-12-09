@@ -1,7 +1,7 @@
 import QiuPen from "@/app/reader/highlight.js";
 import Location from "@/app/reader/location.js";
 import BookMark from "@/app/reader/toolbar/bookMark.js";
-import utils from "@/app/reader/utils.js";
+import "@/app/reader/utils.js";
 
 const bookStr = `
 <div class="book-head {background}">
@@ -39,6 +39,16 @@ Object.defineProperty(welcome, "visible", {
 		welcome.className = val ? "welcome" : "welcome hidden";
 	},
 });
+
+// epub file as a book object, will be saved to indexedDB
+//
+// content, ArrayBuffer, ePub file binary content
+function Book(key, name, author, content) {
+	this.key = key;
+	this.name = name;
+	this.author = author;
+	this.content = content;
+}
 
 // 添加书籍按钮的事件处理程序
 $$("#add-book").addEventListener("change", (e) => {
@@ -99,6 +109,59 @@ $$(".book-list").addEventListener("click", (e) => {
 	}
 });
 
+// 删除书籍的事件处理程序（事件委托）
+$$(".book-list").addEventListener("click", async (e) => {
+	const target = e.target;
+	if (
+		target?.nodeName.toLocaleLowerCase() === "i" &&
+		target.className.indexOf("delete") !== -1
+	) {
+		const book = target.parentNode.parentNode.parentNode.parentNode;
+
+		await bookDB.open();
+
+		const key = book.getAttribute("data-key");
+
+		try {
+			await bookDB.deleteBook(key);
+			$$(".book-list").removeChild(book);
+			// 检查是否书籍列表是否为空，判断是否展示 welcome 面板
+			welcome.visible = document.getElementsByClassName("book").length === 0;
+
+			// 删除本地存储的阅读信息（进度、书签等）
+			BookMark.removeBookMarks(key); // 删除书签记录
+			Location.clear(key); // 删除阅读进度信息
+			QiuPen.clear(key);
+		} catch (e) {
+			alert("删除书籍失败，请刷新重试");
+			console.error(e);
+		}
+	}
+});
+
+// 编辑书籍信息按钮的事件处理程序（事件委托）
+$$(".book-list").addEventListener("click", (e) => {
+	const target = e.target,
+		title = $$("#book-title"), // title 输入框
+		author = $$("#book-author"), // author 输入框
+		saveButton = $$(".save-book-info");
+
+	if (
+		target?.nodeName.toLocaleLowerCase() === "i" &&
+		target.className.indexOf("edit") !== -1
+	) {
+		const book = target.parentNode.parentNode.parentNode.parentNode;
+
+		QiuModal.open("edit-book-info");
+
+		title.value =
+			book.firstElementChild.firstElementChild.firstElementChild.firstElementChild.innerHTML;
+		author.value =
+			book.firstElementChild.nextElementSibling.firstElementChild.lastElementChild.innerHTML;
+		saveButton.setAttribute("data-key", book.getAttribute("data-key"));
+	}
+});
+
 // 编辑书籍信息模态框的Save按钮的事件处理程序
 $$(".save-book-info").addEventListener("click", async (e) => {
 	const saveButton = e.target,
@@ -136,6 +199,8 @@ $$(".save-book-info").addEventListener("click", async (e) => {
 
 // 打开页面时初始化书籍列表
 async function init(bookDB, QiuModal) {
+	QiuModal.init();
+
 	await bookDB.open();
 
 	const books = await bookDB.getBooks();
@@ -147,36 +212,11 @@ async function init(bookDB, QiuModal) {
 				keyB = parseInt(b.key, 10);
 			return keyA - keyB;
 		});
-		books.forEach((book) => {
-			addBookToPage(book);
-		});
+		books.forEach(addBookToPage);
 	} catch (e) {
 		alert("获取书籍信息失败，请尝试刷新页面");
 		console.error(e);
 	}
-
-	// 编辑书籍信息按钮的事件处理程序（事件委托）
-	$$(".book-list").addEventListener("click", (e) => {
-		const target = e.target,
-			title = $$("#book-title"), // title 输入框
-			author = $$("#book-author"), // author 输入框
-			saveButton = $$(".save-book-info");
-		if (
-			target &&
-			target.nodeName.toLocaleLowerCase() === "i" &&
-			target.className.indexOf("edit") !== -1
-		) {
-			const book = target.parentNode.parentNode.parentNode.parentNode;
-
-			QiuModal.open("edit-book-info");
-
-			title.value =
-				book.firstElementChild.firstElementChild.firstElementChild.firstElementChild.innerHTML;
-			author.value =
-				book.firstElementChild.nextElementSibling.firstElementChild.lastElementChild.innerHTML;
-			saveButton.setAttribute("data-key", book.getAttribute("data-key"));
-		}
-	});
 }
 
 // 向页面添加一本书籍
@@ -200,46 +240,6 @@ function addBookToPage(bookObj) {
 	list.appendChild(book);
 }
 
-// 删除书籍的事件处理程序（事件委托）
-$$(".book-list").addEventListener("click", async (e) => {
-	const target = e.target;
-	if (
-		target?.nodeName.toLocaleLowerCase() === "i" &&
-		target.className.indexOf("delete") !== -1
-	) {
-		const book = target.parentNode.parentNode.parentNode.parentNode;
-
-		await bookDB.open();
-
-		const key = book.getAttribute("data-key");
-
-		try {
-			await bookDB.deleteBook(key);
-			$$(".book-list").removeChild(book);
-			// 检查是否书籍列表是否为空，判断是否展示 welcome 面板
-			welcome.visible = document.getElementsByClassName("book").length === 0;
-
-			// 删除本地存储的阅读信息（进度、书签等）
-			BookMark.removeBookMarks(key); // 删除书签记录
-			Location.clear(key); // 删除阅读进度信息
-			QiuPen.clear(key);
-		} catch (e) {
-			alert("删除书籍失败，请刷新重试");
-			console.error(e);
-		}
-	}
-});
-
-// epub file as a book object, will be saved to indexedDB
-//
-// content, ArrayBuffer, ePub file binary content
-function Book(key, name, author, content) {
-	this.key = key;
-	this.name = name;
-	this.author = author;
-	this.content = content;
-}
-
 // 获取下一张背景图序号
 const nextBG = (() => {
 	let number = 0;
@@ -253,7 +253,5 @@ const nextBG = (() => {
 
 import bookDB from "./common/bookDB.js";
 import QiuModal from "./common/modal.js";
-
-QiuModal.init(); // 初始化模态框
 
 await init(bookDB, QiuModal);
