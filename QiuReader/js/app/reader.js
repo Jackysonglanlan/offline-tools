@@ -23,10 +23,7 @@ function fixCopyPaste(document) {
 
 	// 解决复制粘贴问题的 hack
 	document.addEventListener("copy", (e) => {
-		var iframe;
-		if (readerStore.isPageMode())
-			iframe = $$("#epub-page").getElementsByTagName("iframe")[0];
-		else iframe = $$("#full-page-iframe");
+		const iframe = $$("#full-page-iframe");
 
 		copyText =
 			iframe.contentDocument.getSelection().toString() ||

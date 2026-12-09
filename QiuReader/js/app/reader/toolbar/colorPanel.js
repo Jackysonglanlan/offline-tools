@@ -2,7 +2,7 @@ import QiuPen from "@/app/reader/highlight.js";
 import QiuColorPicker from "@/app/reader/toolbar/colorpicker.js";
 import PageModifier from "@/app/reader/toolbar/pageModifier.js";
 import utils from "@/app/reader/utils.js";
-import { activeBook, readerStore } from "@/app/state/reader-store.js";
+import { activeBook } from "@/app/state/reader-store.js";
 import { watch } from "@/app/state/watch.js";
 
 function ColorPanel() {}
@@ -10,11 +10,11 @@ function ColorPanel() {}
 watch(
 	() => [activeBook.value],
 	([book]) => {
-		renderBookPage(book);
+		handleEvents(book);
 	},
 );
 
-function renderBookPage(book) {
+function handleEvents(book) {
 	// tool-bar 调色板（模态框）的事件处理程序
 	document.getElementById("color-panel").addEventListener("click", (e) => {
 		const target = e.target;
@@ -55,15 +55,11 @@ function renderBookPage(book) {
 	document
 		.getElementById("select-menu")
 		.addEventListener("click", function (e) {
-			var target = e.target,
-				classArr,
-				iframe,
-				result;
+			const target = e.target;
 
-			if (readerStore.isPageMode())
-				iframe = $$("#epub-page").getElementsByTagName("iframe")[0];
-			else iframe = document.getElementById("full-page-iframe");
+			const iframe = document.getElementById("full-page-iframe");
 
+			let classArr, result;
 			if (target.className.indexOf("ann-color") !== -1) {
 				classArr = target.className.split(" ");
 				classArr.forEach((item) => {

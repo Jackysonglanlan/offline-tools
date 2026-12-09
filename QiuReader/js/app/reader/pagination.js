@@ -1,4 +1,3 @@
-import QiuSettings from "@/app/reader/toolbar/setting.js";
 import { activeBook } from "@/app/state/reader-store.js";
 import { watch } from "@/app/state/watch.js";
 
@@ -8,38 +7,30 @@ function Pagination() {}
 watch(
 	() => [activeBook.value],
 	([book]) => {
-		handlePagination(book);
+		handleEvent(book);
 	},
 );
 
-function handlePagination(book) {
+function handleEvent(book) {
 	document.getElementsByClassName("main")[0].addEventListener("click", (e) => {
 		const target = e.target,
 			spineLen = book.spine.length,
 			currentChapterPos = book.renderer.currentChapter.spinePos;
 
 		if (target.classList?.contains("prev-page")) {
-			if (QiuSettings.pageMode) {
-				book.prevPage();
+			if (currentChapterPos - 1 < 0) {
+				alert("没有上一章了~");
+				return;
 			} else {
-				if (currentChapterPos - 1 < 0) {
-					alert("没有上一章了~");
-					return;
-				} else {
-					book.displayChapter(currentChapterPos - 1);
-				}
+				book.displayChapter(currentChapterPos - 1);
 			}
 		}
 
 		if (target.classList?.contains("next-page")) {
-			if (QiuSettings.pageMode) {
-				book.nextPage();
+			if (currentChapterPos + 1 >= spineLen) {
+				alert("没有下一章了~");
 			} else {
-				if (currentChapterPos + 1 >= spineLen) {
-					alert("没有下一章了~");
-				} else {
-					book.displayChapter(currentChapterPos + 1);
-				}
+				book.displayChapter(currentChapterPos + 1);
 			}
 		}
 	});

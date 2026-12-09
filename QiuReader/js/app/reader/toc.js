@@ -1,4 +1,3 @@
-import QiuSettings from "@/app/reader/toolbar/setting.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook, readerStore } from "@/app/state/reader-store.js";
 import { watch } from "@/app/state/watch.js";
@@ -22,7 +21,7 @@ watch(
 			ul.classList.add("root-list"); // 'root-list' 用于标记根列表
 			document.getElementsByClassName("toc")[0].appendChild(ul);
 
-			render(document, book);
+			handleEvent(document, book);
 			handleUserDefinedSetting(book);
 			setCollapseStyle(); // 设置折叠的样式
 		});
@@ -40,27 +39,17 @@ Object.defineProperty(TOC.side, "visible", {
 function handleUserDefinedSetting(book) {
 	// 用户自定义设置
 	book.on("renderer:chapterDisplayed", () => {
-		TOC.side.visible = QiuSettings.sideToc;
+		TOC.side.visible = readerStore.sideToc;
 		TOC.side.bookMarkFlag = true;
 		TOC.side.anchorFlag = true;
 
-		readerStore.changePageMode(
-			readerStore.pageMode,
-			true, // 强制 trigger 以通知发生了 renderer:chapterDisplayed，否则依赖此事件的页面不会刷新
-		);
+		// 强制 trigger 以通知发生了 renderer:chapterDisplayed，否则依赖此事件的页面不会刷新
+		readerStore.notifyChapterDisplayed();
 
 		setTimeout(() => {
 			// 在tocSide.visible已经设置为用户定义的状态之后再允许动画效果，避免出现toc栏闪动动画
 			document.getElementsByTagName("main")[0].classList.add("with-animation");
 		}, 500);
-
-		// const indexNum = window.location.href.lastIndexOf("/");
-		// const pageUri = window.location.href.substring(0, indexNum);
-		// const link = utils.createLink(`${pageUri}/css/epub/common.css`);
-		// const script = utils.createScript(`${pageUri}/js/epub/selection.js`);
-		// const iframe = $$("#epub-page").getElementsByTagName("iframe")[0];
-		// iframe.contentDocument.head.appendChild(link);
-		// iframe.contentDocument.body.appendChild(script);
 	});
 }
 
@@ -88,7 +77,7 @@ function changeHeight(element, collapse) {
 	}
 }
 
-function render(document, book) {
+function handleEvent(document, book) {
 	// toc-button
 	document
 		.getElementsByClassName("toc-button")[0]
@@ -96,7 +85,7 @@ function render(document, book) {
 			TOC.side.visible = !document
 				.getElementsByTagName("main")[0]
 				.classList.contains("toc-on");
-			QiuSettings.setSideToc(TOC.side.isVisible);
+			readerStore.sideToc = TOC.side.isVisible;
 		});
 
 	// 点击目录列表项
@@ -119,38 +108,37 @@ function render(document, book) {
 
 			// 页面内跳转，直接用锚点定位
 			if (isInPageJump) {
-				readerStore.isPageMode()
-					? book.goto(href)
-					: utils.pageYScrollTo(href.split("#")[1]); // 垂直滚动模式下需要定位到锚点位置
-
+				utils.pageYScrollTo(href.split("#")[1]); // 定位到锚点位置
 				return;
 			}
 
 			// ebook 的另一个 html 页，比如在左侧 TOC 菜单点击新的一个 chapter
 			book.goto(href).then(async () => {
-				if (href.indexOf("#") !== -1 && !readerStore.isPageMode()) {
-					const waitAfterFrames = async (minFrames, maxFrames, signal) => {
-						for (let frame = 0; frame < maxFrames; frame++) {
-							signal?.throwIfAborted();
+				if (!href.includes("#")) {
+					return;
+				}
 
-							// Always let at least `minFrames` paint before acting
-							await UI.nextAnimationFrame(signal);
-							signal?.throwIfAborted();
+				const waitAfterFrames = async (minFrames, maxFrames, signal) => {
+					for (let frame = 0; frame < maxFrames; frame++) {
+						signal?.throwIfAborted();
 
-							if (frame + 1 >= minFrames) {
-								return true;
-							}
+						// Always let at least `minFrames` paint before acting
+						await UI.nextAnimationFrame(signal);
+						signal?.throwIfAborted();
+
+						if (frame + 1 >= minFrames) {
+							return true;
 						}
-
-						return false;
-					};
-
-					const anchorId = href.split("#")[1];
-					if (anchorId) {
-						await waitAfterFrames(3, 60); // maxFrames 60: ~1s at 60fps
-						utils.pageYScrollTo(anchorId);
-						TOC.side.anchorFlag = false;
 					}
+
+					return false;
+				};
+
+				const anchorId = href.split("#")[1];
+				if (anchorId) {
+					await waitAfterFrames(3, 60); // maxFrames 60: ~1s at 60fps
+					utils.pageYScrollTo(anchorId);
+					TOC.side.anchorFlag = false;
 				}
 			});
 		}

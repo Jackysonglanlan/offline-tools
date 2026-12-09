@@ -20,7 +20,7 @@ function BookMark() {}
 watch(
 	() => [activeBook.value],
 	([book]) => {
-		renderBookMarkBtns(book);
+		handleEvents(book);
 	},
 );
 
@@ -45,7 +45,7 @@ function refreshMarkPanel() {
 	ul.innerHTML = resultStr.join("");
 }
 
-function renderBookMarkBtns(book) {
+function handleEvents(book) {
 	// tool-bar 书签按钮的事件处理程序
 	document.getElementById("book-mark").addEventListener("click", (e) => {
 		addBookMark(book);
@@ -100,7 +100,7 @@ function renderBookMarkBtns(book) {
 
 			book.gotoCfi(cfi).then(() => {
 				// 当跳转前与跳转后是相同页面时由于不能触发修改bookMarkFlag的值，因此需要单独处理
-				if (cfi.indexOf(prevCfi) !== -1 && !QiuSettings.pageMode) {
+				if (cfi.indexOf(prevCfi) !== -1) {
 					// 为真则说明目标页面与当前页面相同
 					const posY = target.parentNode.parentNode.getAttribute("data-pos-y");
 					utils.setYScroll(posY);
@@ -108,18 +108,16 @@ function renderBookMarkBtns(book) {
 				}
 
 				// 在页面切换后定位 todo 更好的处理方式,观察者模式？
-				if (!QiuSettings.pageMode) {
-					setTimeout(function () {
-						if (TOC.side.bookMarkFlag) {
-							const posY =
-								target.parentNode.parentNode.getAttribute("data-pos-y");
-							utils.setYScroll(posY);
-							TOC.side.bookMarkFlag = false;
-						} else {
-							setTimeout(arguments.callee, 10);
-						}
-					}, 10);
-				}
+				setTimeout(function () {
+					if (TOC.side.bookMarkFlag) {
+						const posY =
+							target.parentNode.parentNode.getAttribute("data-pos-y");
+						utils.setYScroll(posY);
+						TOC.side.bookMarkFlag = false;
+					} else {
+						setTimeout(arguments.callee, 10);
+					}
+				}, 10);
 			});
 		}
 

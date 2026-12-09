@@ -33,9 +33,9 @@ watch(
 );
 
 watch(
-	() => [readerStore.hLRMargin, readerStore.hTBMargin, readerStore.vWidth],
-	([hLRMargin, hTBMargin, vWidth]) => {
-		setMargins(hLRMargin, hTBMargin, vWidth);
+	() => [readerStore.vWidth],
+	([vWidth]) => {
+		setMargins(vWidth);
 	},
 );
 
@@ -64,48 +64,19 @@ function setColor(color, type) {
 	}
 }
 
-function setMargins(hLRMargin, hTBMargin, vWidth) {
-	if (readerStore.isPageMode()) {
-		const page = $$("#epub-page");
-		page.style.left = page.style.right = hLRMargin;
-		page.style.top = page.style.bottom = hTBMargin;
-		return;
-	}
-
+function setMargins(vWidth) {
 	const bookHtml =
 		$$("#full-page-iframe").contentDocument.getElementsByTagName("html")[0];
 	bookHtml.style.width = `${vWidth}%`;
 }
 
 watch(
-	() => [readerStore.pageMode, readerStore.applyTick],
-	([pageMode]) => {
-		if (readerStore.isPageMode()) {
-			setHorizontalMode(readerStore.forceSinglePage);
-			window.location.reload();
-			return;
-		}
+	() => [readerStore.applyTick],
+	([_]) => {
 		setVerticalMode();
 	},
 );
 
-function setHorizontalMode() {
-	const pageHorizontal = $$("#epub-page"),
-		pageVertical = $$("#epub-page-vertical"),
-		iframe = pageHorizontal.getElementsByTagName("iframe")[0];
-
-	pageVertical.classList.add("hide");
-	pageHorizontal.classList.remove("hide");
-
-	activeBook.value.renderer.forceSingle(readerStore.forceSinglePage);
-	PageModifier.setStyle();
-	setMargins(readerStore.hLRMargin, readerStore.hTBMargin, readerStore.vWidth);
-
-	QiuPen.create(iframe.contentWindow.document);
-	QiuPen.load(activeBook.value);
-}
-
-// 由水平翻页切换到垂直滚动
 function setVerticalMode() {
 	const pageSingle = $$("#epub-page"),
 		pageFull = $$("#epub-page-vertical"),
@@ -167,34 +138,8 @@ PageModifier.createPageModifier = (store, ctx) => {
 
 /// --------------- refactory end -------
 
-// 由垂直滚动切换到水平翻页
-PageModifier.setHorizontalMode = (isSinglePage) => {
-	const pageHorizontal = $$("#epub-page"),
-		pageVertical = $$("#epub-page-vertical"),
-		iframe = pageHorizontal.getElementsByTagName("iframe")[0];
-
-	pageVertical.classList.add("hide");
-	pageHorizontal.classList.remove("hide");
-
-	QiuSettings.setPageMode(true);
-	QiuSettings.setForceSingle(isSinglePage);
-	activeBook.value.renderer.forceSingle(isSinglePage);
-	PageModifier.setStyle();
-	PageModifier.setMargins();
-
-	QiuPen.create(iframe.contentWindow.document);
-	QiuPen.load(activeBook.value);
-};
-
 // 读取设置的边距配置信息来调整文档边距
 PageModifier.setMargins = () => {
-	if (readerStore.isPageMode()) {
-		const page = $$("#epub-page");
-		page.style.left = page.style.right = readerStore.hLRMargin;
-		page.style.top = page.style.bottom = readerStore.hTBMargin;
-		return;
-	}
-
 	const bookHtml =
 		$$("#full-page-iframe").contentDocument.getElementsByTagName("html")[0];
 	bookHtml.style.width = `${readerStore.vWidth}%`;
@@ -203,14 +148,10 @@ PageModifier.setMargins = () => {
 // 从 setting 读取样式并设置
 PageModifier.setStyle = () => {
 	const userStyleText = localStorage.getItem("stylesheet");
-	let iframe, style, userStyle;
 
-	if (readerStore.isPageMode()) {
-		iframe = $$("#epub-page").firstElementChild.firstElementChild;
-	} else {
-		iframe = $$("#epub-page-vertical").firstElementChild;
-	}
+	const iframe = $$("#epub-page-vertical").firstElementChild;
 
+	let style, userStyle;
 	if (iframe.contentDocument.getElementById("style-setting")) {
 		style = iframe.contentDocument.getElementById("style-setting");
 	} else {

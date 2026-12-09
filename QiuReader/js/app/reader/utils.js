@@ -21,11 +21,8 @@ utils.pageYScrollTo = (targetId) => {
 };
 
 // 获取垂直滚动模式下滚动条距顶部的距离
-utils.getYScroll = (isPageMode) => {
-	if (isPageMode) {
-		return 0;
-	}
-	var iframe = document.getElementById("full-page-iframe");
+utils.getYScroll = () => {
+	const iframe = document.getElementById("full-page-iframe");
 	return iframe.contentWindow.document.getElementsByTagName("body")[0]
 		.scrollTop;
 };

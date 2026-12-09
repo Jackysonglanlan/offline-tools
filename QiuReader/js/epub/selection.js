@@ -9,11 +9,12 @@ document.addEventListener("mouseup", (e) => {
 
 // 选中文本后的事件处理程序
 function selected(e) {
-	var x = e.clientX,
-		y = e.clientY,
-		parentWin = window.parent,
+	const parentWin = window.parent,
 		menu = parentWin.document.getElementById("select-menu"),
-		tocSide = parentWin.document.getElementsByClassName("toc-side")[0],
+		tocSide = parentWin.document.getElementsByClassName("toc-side")[0];
+
+	let x = e.clientX,
+		y = e.clientY,
 		tocSideWidth = parentWin.document.defaultView.getComputedStyle(
 			tocSide,
 			null,
@@ -30,12 +31,6 @@ function selected(e) {
 		screenWidth = parentWin.screen.availWidth;
 
 	x = parentWin.readerStore.sideToc ? x + parseInt(tocSideWidth, 10) : x;
-	x = parentWin.readerStore.isPageMode()
-		? x + parseInt(parentWin.readerStore.hLRMargin, 10)
-		: x;
-	y = parentWin.readerStore.isPageMode()
-		? y + parseInt(parentWin.readerStore.hTBMargin, 10)
-		: y;
 
 	menuHeight = parseInt(menuHeight, 10);
 	menuWidth = parseInt(menuWidth, 10);

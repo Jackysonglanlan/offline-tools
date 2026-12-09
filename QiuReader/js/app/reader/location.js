@@ -6,10 +6,10 @@ import utils from "@/app/reader/utils.js";
 const separator = ",";
 
 const Location = {
-	recordCurrentLocation: (book, isPageMode) => {
+	recordCurrentLocation: (book) => {
 		const bookKey = localStorage.getItem("reading");
 		const currentCfi = book.getCurrentLocationCfi();
-		const currentY = utils.getYScroll(isPageMode);
+		const currentY = utils.getYScroll();
 		const current = currentCfi + separator + currentY;
 		localStorage.setItem(`currentLocationCfi${bookKey}`, current);
 	},
