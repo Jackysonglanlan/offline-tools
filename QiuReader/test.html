@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>QiuReader</title>
+  <title>Jacky's Reader</title>
   <link rel="stylesheet" href="css/font/icon-font.css">
   <link rel="stylesheet" href="css/base/reset.css">
   <link rel="stylesheet" href="css/modules/common.css">
@@ -19,9 +19,36 @@
 
 <body>
   <div id="modals-root">
-    <div v-scope="bookInfoModal.scope()"></div>
-    <div v-scope="overlayScope()"></div>
+    <div v-scope="bookEditModal.scope()"></div>
   </div>
+
+  <button class="tool-bar-btn" id="book-mark-list" title="bookmark list" v-scope @click="togglePanel()">
+    <i class="material-icons">format_list_bulleted</i>
+  </button>
+
+  <div class="book-mark-panel" id="book-mark-panel" v-scope :class="{hide: !isPanelOpen}">
+    <div class="book-mark-head clear">
+      Bookmarks
+      <i class="material-icons book-mark-panel-close right" @click="togglePanel()">close</i>
+    </div>
+    <ul class="book-mark-content" v-scope="bookmarkPanelScope()">
+      <li v-for="mark in marks" :key="mark.id" class="book-mark-item clear" v-scope="BookmarkRow(mark)"></li>
+    </ul>
+  </div>
+
+  <button class="tool-bar-btn" id="book-mark" title="add bookmark" v-scope @click="addBookMark()">
+    <i class="material-icons">bookmark</i>
+  </button>
+
+  <template id="bookmark-item-template">
+    <div class="book-mark-cfi left">
+      <a href="#!" @click.prevent="onJump(mark)">{{ mark.name }}</a>
+    </div>
+    <div class="book-mark-control right">
+      <i class="material-icons book-mark-panel-delete" title="delete" @click.stop="onDelete(mark)">delete</i>
+      <i class="material-icons book-mark-panel-edit" title="edit" @click.stop="onEdit(mark)">assignment</i>
+    </div>
+  </template>
 
   <!-- must appear BEFORE any <script type="module"> -->
   <script type="importmap">
@@ -35,31 +62,16 @@
   </script>
 
   <script type="module">
-    import { createApp } from "@vue/petite-vue";
-    import { createBookInfoModal } from "@/app/ui/modules/book-edit-modal/scope.js";
-    import { createOverlayScope } from "@/app/ui/modules/modal/scope.js";
-    import { ensureTemplateMounted } from "@/app/ui/modules/template-loader.js";
+    import { mountBookMark } from "@/app/reader/toolbar/book-mark.js";
 
-    await ensureTemplateMounted(
-      new URL("./js/app/ui/modules/modal/template.html", import.meta.url),
-      "modal-template"
+    await mountBookMark(
+      "#book-mark-list",
+      "#book-mark-panel",
+      "#book-mark",
+      "#modals-root",
+      { book:null },
     );
 
-    const bookInfoModal = await createBookInfoModal({
-      getBookMeta: () => ({ title: "Sample Book", author: "Author" }),
-      onSaveMeta: (meta) => console.log("Saved:", meta),
-    });
-
-    const app = createApp({
-      bookInfoModal,
-      overlayScope: createOverlayScope(),
-    });
-
-    app.mount("#modals-root");
-
-    setTimeout(() => {
-      bookInfoModal.open()
-    }, 100);
   </script>
 
 

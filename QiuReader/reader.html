@@ -4,7 +4,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <title>Qiu</title>
+  <title>Jacky's Reader</title>
   <link rel="stylesheet" href="css/font/icon-font.css">
   <link rel="stylesheet" href="css/base/reset.css">
   <link rel="stylesheet" href="css/modules/common.css">
@@ -20,8 +20,10 @@
 
 <body>
   <div id="modals-root">
-    <div v-scope="editModal.scope()"></div>
-    <div v-scope="overlayScope()"></div>
+    <div v-scope="bookMarkEditModal.scope()"></div>
+  </div>
+  <div id="color-panel-modal">
+    <div v-scope="colorPanelModal.scope()"></div>
   </div>
 
   <header></header>
@@ -100,12 +102,14 @@
     <button class="tool-bar-btn" id="book-mark-list" title="bookmark list" v-scope @click="togglePanel()">
       <i class="material-icons">format_list_bulleted</i>
     </button>
-    <button class="tool-bar-btn" id="book-mark" title="add bookmark">
+    <button class="tool-bar-btn" id="book-mark" title="add bookmark" v-scope @click="addBookMark()">
       <i class="material-icons">bookmark</i>
     </button>
-    <button class="tool-bar-btn modal-trigger" id="color" modal-target="color-panel" title="background color">
+
+    <button class="tool-bar-btn" id="color-panel" title="background color" v-scope @click="setColor()">
       <i class="material-icons">color_lens</i>
     </button>
+
     <button class="tool-bar-btn" id="exit" title="exit" v-scope @click="backToIndexPage()">
       <i class="material-icons">exit_to_app</i>
     </button>
@@ -243,17 +247,30 @@
       Bookmarks
       <i class="material-icons book-mark-panel-close right" @click="togglePanel()">close</i>
     </div>
-    <ul class="book-mark-content">
+    <ul class="book-mark-content" v-scope="bookmarkPanelScope()">
+      <li v-for="mark in marks" :key="mark.id" class="book-mark-item clear" v-scope="BookmarkRow(mark)"></li>
     </ul>
+    <template id="bookmark-item-template">
+      <div class="book-mark-cfi left">
+        <a href="#!" @click.prevent="onJump(mark)">{{ mark.name }}</a>
+      </div>
+      <div class="book-mark-control right">
+        <i class="material-icons book-mark-panel-delete" title="delete" @click.stop="onDelete(mark)">delete</i>
+        <i class="material-icons book-mark-panel-edit" title="edit" @click.stop="onEdit(mark)">assignment</i>
+      </div>
+    </template>
   </div>
+
+
+
+  <!-- TODO: del after refactory all app/common/modal.js to ui/modules/modal -->
   <div class="book-mark-overlay"></div>
 
-  <!--color-panel-->
+  <!--color-panel
   <div class="modal" id="color-panel" v-scope="colorPanelScope()">
     <div class="modal-header">Color</div>
     <div class="modal-content">
       <div>
-        <!-- background color -->
         <div class="color-row">
           <ul class="color-list background" title="select background color">
             <li v-for="(item, idx) in presetCounts.background" :key="`bg-${idx}`" class="color-item" :class="{ selected: isSelected('background', idx) }" @click="selectItem('background', idx, $event)"></li>
@@ -261,7 +278,6 @@
           </ul>
         </div>
 
-        <!-- font color -->
         <div class="color-row">
           <ul class="color-list font" title="select font color">
             <li v-for="(item, idx) in presetCounts.font" :key="`font-${idx}`" class="color-item" :class="{ selected: isSelected('font', idx) }" @click="selectItem('font', idx, $event)"></li>
@@ -269,7 +285,6 @@
           </ul>
         </div>
 
-        <!-- highlight color -->
         <div class="color-row">
           <ul class="color-list highlight" title="select highlight color">
             <li v-for="(cls, idx) in highlightClasses" :key="`hl-${idx}`" class="color-item custom-color-item" :class="[cls, { selected: isSelected('highlight', idx) }]" @click="selectItem('highlight', idx, $event)"></li>
@@ -279,13 +294,7 @@
 
       <div id="color-picker" class="color-picker" v-scope></div>
     </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn-tip modal-close color-save" modal-target="color-panel" @click="saveColor">Save</button>
-      <button type="button" class="btn-tip modal-close" modal-target="color-panel" @click="cancelColor">Cancel</button>
-    </div>
-  </div>
-
+  -->
 
   <!--select menu-->
   <div class="select-menu" id="select-menu">

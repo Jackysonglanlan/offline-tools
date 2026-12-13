@@ -252,11 +252,6 @@ iframe {
 	z-index: 10;
 }
 
-/* 重置 modal 的关闭按钮 */
-.modal-close {
-	border: 1px solid #444;
-}
-
 /* tool-bar */
 .tool-bar {
 	position: absolute;
@@ -292,10 +287,17 @@ iframe {
 }
 
 /* color-panel */
-#color-panel .modal-content {
+
+.color-panel {
 	display: flex;
-	justify-content: space-around;
+	justify-content: center;
 	align-items: center;
+	gap: 54px;
+}
+
+.color-panel .color-items {
+	width: 296px; /* same as color-picker */
+	direction: rtl;
 }
 
 .color-picker canvas {
@@ -303,8 +305,7 @@ iframe {
 }
 
 .color-row {
-	display: flex;
-	margin: 20px;
+	margin: 20px 0;
 }
 
 .color-list {
@@ -337,46 +338,6 @@ iframe {
 
 .color-item:hover {
 	border-color: #f5c18a;
-}
-
-.background .color-item:nth-child(1) {
-	background-color: #f6ebd0;
-}
-
-.background .color-item:nth-child(2) {
-	background-color: #f1f3f4;
-}
-
-.background .color-item:nth-child(3) {
-	background-color: #f7f6f2;
-}
-
-.background .color-item:nth-child(4) {
-	background-color: #666;
-}
-
-.background .color-item:nth-child(5) {
-	background-color: #3a4;
-}
-
-.font .color-item:nth-child(1) {
-	background-color: #000;
-}
-
-.font .color-item:nth-child(2) {
-	background-color: #444;
-}
-
-.font .color-item:nth-child(3) {
-	background-color: #d3d3d3;
-}
-
-.font .color-item:nth-child(4) {
-	background-color: #e5e5e5;
-}
-
-.font .color-item:nth-child(5) {
-	background-color: #3a4;
 }
 
 /* setting panel */

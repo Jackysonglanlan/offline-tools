@@ -1,87 +1,28 @@
+import { createApp, reactive } from "@vue/petite-vue";
+import bookDB from "@/app/common/bookDB.js";
 import QiuPen from "@/app/common/highlight.js";
 import Location from "@/app/common/location.js";
-import { BookMark } from "@/app/reader/toolbar/book-mark.js";
-import "@/app/reader/utils.js";
-import { createApp, reactive } from "@vue/petite-vue";
-import { mountBookList } from "@/app/index/book-list.js";
-import { createBookInfoModal } from "@/app/ui/modules/book-edit-modal/scope.js";
-import { createOverlayScope } from "@/app/ui/modules/modal/scope.js";
-import { ensureTemplateMounted } from "@/app/ui/modules/template-loader.js";
-import bookDB from "./common/bookDB.js";
+import { createAppContext } from "@/app/context.js";
+import { createAddBookApp } from "@/app/index/add-book.js";
+import { createBookListScope } from "@/app/index/book-list.js";
+import { removeBookMarks } from "@/app/reader/toolbar/book-mark.js";
+import { createBookEditModal } from "@/app/ui/modules/book-edit-modal/scope.js";
 
-// epub file as a book object, will be saved to indexedDB
-//
-// content, ArrayBuffer, ePub file binary content
-function Book(key, name, author, content) {
-	this.key = key;
-	this.name = name;
-	this.author = author;
-	this.content = content;
-}
-
-// TODO: extract to index/add-book-btn.js
 function _initAddBookBtn(ctx) {
-	const app = createApp({
-		addBook: (file) => {
-			if (!window.FileReader) {
-				alert(
-					`Your browser does not support the required features.
-    Please use a modern browser such as Google Chrome, or Mozilla Firefox`,
-				);
-				return;
-			}
-
-			const reader = new FileReader();
-			reader.readAsArrayBuffer(file);
-
-			reader.onload = (e) => {
-				const epubBook = ePub({
-					bookPath: e.target.result,
-				});
-
-				epubBook.getMetadata().then(async (metadata) => {
-					const key = `${Date.now()}`,
-						name = metadata.bookTitle,
-						author = metadata.creator,
-						book = new Book(key, name, author, e.target.result);
-					console.log(`book metadata:`);
-					console.log(metadata);
-
-					bookList.addBook(book);
-
-					await bookDB.open();
-					try {
-						bookDB.addBook(book);
-						console.log("add book successfully!");
-					} catch (e) {
-						console.error(`some error occured:${e}`);
-					}
-				});
-			};
-
-			reader.onerror = () => {
-				alert("Σ(っ °Д °;)っ Some error occured, please try again!");
-			};
-		},
+	const app = createAddBookApp(ctx, {
+		onBookAdded: (book) => bookList.addBook(book),
 	});
 
-	app.mount($$("#add-book"));
-	ctx?.onDispose(() => {
+	app.mount("#add-book");
+
+	ctx.onDispose(() => {
 		app.unmount();
 	});
 }
 
-// // 添加书籍按钮的事件处理程序
-// $$("#add-book").addEventListener("change", (e) => {});
-
-let bookInfoModal;
-async function _initBookInfoModal() {
-	await ensureTemplateMounted(
-		new URL("./ui/modules/modal/template.html", import.meta.url),
-		"modal-template",
-	);
-
-	bookInfoModal = await createBookInfoModal({
+let bookEditModal;
+async function _initBookInfoModal(ctx) {
+	bookEditModal = await createBookEditModal(ctx, {
 		onSaveMeta: async ({ name, author, bookKey }) => {
 			await bookDB.open();
 
@@ -106,22 +47,25 @@ async function _initBookInfoModal() {
 	});
 
 	const app = createApp({
-		bookInfoModal,
-		overlayScope: createOverlayScope(),
+		bookEditModal,
 	});
 
 	app.mount("#modals-root");
+
+	ctx.onDispose(() => {
+		app.unmount();
+	});
 }
 
 let bookList;
-async function _initBookList() {
-	bookList = mountBookList($$(".book-list"), {
+async function _initBookList(ctx) {
+	bookList = createBookListScope(ctx, {
 		onOpenBook(book) {
 			localStorage.setItem("reading", book.key); // 更改阅读信息的存储位置
 			location.href = "reader.html";
 		},
 		onEditBook(book) {
-			bookInfoModal.open(book);
+			bookEditModal.open(book);
 		},
 		async onDeleteBook(book, isEmpty) {
 			welcomeScope.isVisible = isEmpty;
@@ -133,14 +77,24 @@ async function _initBookList() {
 				const key = book.key;
 				await bookDB.deleteBook(key);
 
-				BookMark.removeBookMarks(key);
+				removeBookMarks(key);
 				Location.clear(key); // 删除阅读进度信息
 				QiuPen.clear(key);
+
+				console.log("书籍已删除:", book);
 			} catch (e) {
 				alert("删除书籍失败，请刷新重试");
 				console.error(e);
 			}
 		},
+	});
+
+	const app = createApp(bookList.state);
+
+	app.mount("#book-list");
+
+	ctx.onDispose(() => {
+		app.unmount();
 	});
 }
 
@@ -153,18 +107,20 @@ function _initWelcomePanel(ctx) {
 
 	const app = createApp(welcomeScope);
 
-	app.mount($$("welcome"));
-	ctx?.onDispose(() => {
+	app.mount("#welcome");
+
+	ctx.onDispose(() => {
 		app.unmount();
 	});
 }
 
 async function loadAllBooksFromDB(bookDB) {
-	_initAddBookBtn();
+	const ctx = createAppContext();
+	_initAddBookBtn(ctx);
 
-	await _initBookInfoModal();
-	await _initBookList();
-	_initWelcomePanel();
+	await _initBookInfoModal(ctx);
+	await _initBookList(ctx);
+	_initWelcomePanel(ctx);
 
 	await bookDB.open();
 

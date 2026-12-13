@@ -1,24 +1,59 @@
 import { reactive } from "@vue/petite-vue";
+import { ensureTemplateMounted } from "@/app/ui/modules/template-loader.js";
 
 const overlayState = reactive({
-	openStack: [],
+	openStack: [], // 记录打开了多少 modal
 	opacity: "0.5",
 	duration: "0.5s",
 });
 
-export function createModal({
-	id,
-	title = "",
-	contentTemplate = "",
-	contentState = null, // will be put into contentScope, then can be accessed in the template
-	actions = [],
-	opacity = "0.5",
-	duration = "0.5s",
-	dismissible = false,
-	top = "",
-	onOpen,
-	onClose,
-} = {}) {
+/**
+ * Create a popup Modal box, with template content and customized action buttons.
+ *
+ * @param  {string}    contentHtmlURL           your <template> html file path, relate to ./js/app/ui, will be rendered to modal-content with contentScope as scope object
+ * @param  {string}    options.id               modal id
+ * @param  {String}    options.title            modal title
+ * @param  {String}    options.contentTemplate  id of your <template>
+ * @param  {object}    options.contentState     will be put into contentScope, then can be accessed in the 'modal-content' template
+ * @param  {Array}     options.actions          <button> actions in modal-footer, type object:{label, className, onClick}
+ * @param  {String}    options.opacity          modal opacity
+ * @param  {String}    options.duration         modal animation duration
+ * @param  {Boolean}   options.dismissible      can modal be closed by clicking background overlay(outside modal box)
+ * @param  {function}  options.onOpen           function(payload), callback when invoke open(payload)
+ * @param  {function}  options.onClose          function(reason = "close"), callback when invoke close(reason)
+ *
+ * @return {object}                          	  a modal object which can be passed to petite-vue's createApp():
+ *			  																				{
+ *			  																					id,
+ *			  																					state, // reactive state
+ *			  																					open,  // function(payload), will trigger onOpen
+ *			  																					close, // function(reason = "close"), will trigger onClose
+ *			  																					scope, // function(), used in a <div v-scope=""> in your html
+ *			  																				};
+ */
+export async function createModal(
+	contentHtmlURL,
+	{
+		id,
+		title = "",
+		contentTemplate = "",
+		contentState = null,
+		actions = [],
+		opacity = "0.5",
+		duration = "0.5s",
+		dismissible = true,
+		onOpen,
+		onClose,
+	} = {},
+) {
+	await Promise.all([
+		ensureTemplateMounted(`./js/app/ui/${contentHtmlURL}`, contentTemplate),
+		await ensureTemplateMounted(
+			new URL("./template.html", import.meta.url),
+			"modal-template",
+		),
+	]);
+
 	const state = reactive({
 		isOpen: false,
 		title,
@@ -26,11 +61,11 @@ export function createModal({
 		opacity,
 		duration,
 		dismissible,
-		top,
 	});
 
 	const open = (payload) => {
 		if (state.isOpen) return;
+
 		state.isOpen = true;
 		overlayState.openStack.push({ id, dismissible: state.dismissible, close });
 		onOpen?.(payload);
@@ -38,23 +73,31 @@ export function createModal({
 
 	const close = (reason = "close") => {
 		if (!state.isOpen) return;
+
 		state.isOpen = false;
 		const idx = overlayState.openStack.findIndex((entry) => entry.id === id);
 		if (idx !== -1) overlayState.openStack.splice(idx, 1);
 		onClose?.(reason);
 	};
 
-	const setOptions = (opts = {}) => {
-		if (opts.title !== undefined) state.title = String(opts.title);
-		if (opts.opacity !== undefined) state.opacity = String(opts.opacity);
-		if (opts.duration !== undefined) state.duration = String(opts.duration);
-		if (opts.dismissible !== undefined)
-			state.dismissible = Boolean(opts.dismissible);
-		if (opts.top !== undefined) state.top = String(opts.top);
-		if (Array.isArray(opts.actions)) {
-			state.actions.splice(0, state.actions.length, ...opts.actions);
-		}
-	};
+	function overlayScope() {
+		return {
+			get overlayStyle() {
+				const active = overlayState.openStack.length !== 0;
+				return {
+					transitionDuration: overlayState.duration,
+					visibility: active ? "visible" : "hidden",
+					opacity: active ? overlayState.opacity : "0",
+				};
+			},
+			onClick() {
+				const topEntry = overlayState.openStack.pop();
+				if (topEntry?.dismissible) {
+					topEntry.close("overlay");
+				}
+			},
+		};
+	}
 
 	function scope() {
 		return {
@@ -75,7 +118,6 @@ export function createModal({
 					visibility: state.isOpen ? "visible" : "hidden",
 					opacity: state.isOpen ? "1" : "0",
 					transform: state.isOpen ? "scale(1, 1)" : "scale(0.7, 0.7)",
-					...(state.top ? { top: state.top } : {}),
 				};
 			},
 			contentScope: contentTemplate
@@ -88,38 +130,15 @@ export function createModal({
 				: null,
 			open,
 			close,
-			setOptions,
+			overlayScope,
 		};
 	}
 
 	return {
 		id,
-		state,
+		state, // reactive state
 		open,
 		close,
-		setOptions,
 		scope,
-	};
-}
-
-export function createOverlayScope() {
-	return function overlayScope() {
-		const topEntry = overlayState.openStack[overlayState.openStack.length - 1];
-		const active = Boolean(topEntry);
-
-		return {
-			get overlayStyle() {
-				return {
-					transitionDuration: overlayState.duration,
-					visibility: active ? "visible" : "hidden",
-					opacity: active ? overlayState.opacity : "0",
-				};
-			},
-			onClick() {
-				if (topEntry?.dismissible) {
-					topEntry.close("overlay");
-				}
-			},
-		};
 	};
 }

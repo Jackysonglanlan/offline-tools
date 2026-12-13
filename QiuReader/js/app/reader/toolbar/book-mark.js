@@ -1,159 +1,170 @@
 import { createApp, reactive } from "@vue/petite-vue";
 import { State as TOCState } from "@/app/reader/toc.js";
 import utils from "@/app/reader/utils.js";
-import { activeBook } from "@/app/state/reader-store.js";
-import { watch } from "@/app/state/watch.js";
 import { createBookMarkEditModal } from "@/app/ui/modules/book-mark-edit-modal/scope.js";
-import { createOverlayScope } from "@/app/ui/modules/modal/scope.js";
-import { ensureTemplateMounted } from "@/app/ui/modules/template-loader.js";
 
 export async function mountBookMark(
-	toobarBtnEl,
-	listCloseBtnEl,
-	panelEl,
+	toobarOpenPanelBtnEl,
+	toobarAddBookMarkBtnEl,
+	bookMarkPanelEl,
+	modalEl,
 	deps,
 	ctx,
 ) {
-	const btnApp = createBtnApp(deps, ctx);
-	btnApp.mount(toobarBtnEl);
-	btnApp.mount(listCloseBtnEl);
+	const panelApp = createPanelApp(deps, ctx);
+	panelApp.mount(toobarOpenPanelBtnEl);
+	panelApp.mount(toobarAddBookMarkBtnEl);
+	panelApp.mount(bookMarkPanelEl);
 
-	const panelApp = await createPanelApp(deps, ctx);
-	panelApp.mount(panelEl);
+	const modalApp = await createEditModalApp(deps, ctx);
+	modalApp.mount(modalEl);
 
-	ctx.onDispose(() => {
-		btnApp.unmount();
+	ctx?.onDispose(() => {
 		panelApp.unmount();
+		modalApp.unmount();
 	});
 
-	return { btnApp, panelApp };
+	return { panelApp, modalApp };
 }
 
-function createBtnApp({ book }, ctx) {
+let bookMarkList;
+function createPanelApp({ book }, ctx) {
+	const state = reactive({
+		marks: getBookMarks(),
+	});
+
+	const disposedRef = { value: false };
+	ctx?.onDispose(() => {
+		disposedRef.value = true;
+	});
+
+	const refresh = () => {
+		const list = getBookMarks();
+		const next = Array.isArray(list) ? list : [];
+		state.marks.splice(0, state.marks.length, ...next);
+	};
+
+	const handleDelete = (mark) => {
+		removeBookMark(mark.id);
+		const idx = state.marks.findIndex((m) => m.id === mark.id);
+		if (idx !== -1) state.marks.splice(idx, 1);
+	};
+
+	const handleEdit = (mark) => {
+		bookMarkEditModal?.open({
+			id: mark.id,
+			name: mark.name,
+			onSave(newName) {
+				mark.name = newName;
+			},
+		});
+	};
+
+	async function waitForBookMarkFlag(maxWaitMs = 2000) {
+		return new Promise((resolve) => {
+			const start = Date.now();
+
+			const check = () => {
+				if (disposedRef.value) {
+					resolve(false);
+					return;
+				}
+				if (TOCState?.bookMarkFlag) {
+					resolve(true);
+					return;
+				}
+				if (Date.now() - start >= maxWaitMs) {
+					resolve(false);
+					return;
+				}
+				setTimeout(check, 10);
+			};
+
+			check();
+		});
+	}
+
+	const handleJump = async (mark) => {
+		if (!book?.gotoCfi || !mark?.cfi) return;
+		const prevCfi = book.renderer?.currentChapterCfiBase ?? "";
+
+		await book.gotoCfi(mark.cfi);
+		if (disposedRef.value) return;
+
+		if (prevCfi && mark.cfi.indexOf(prevCfi) !== -1) {
+			utils?.setYScroll?.(mark.posY);
+			return;
+		}
+
+		// 在页面切换后定位
+		const ready = await waitForBookMarkFlag();
+		if (ready && !disposedRef.value) {
+			utils?.setYScroll?.(mark.posY);
+			TOCState.bookMarkFlag = false;
+		}
+	};
+
+	function bookmarkPanelScope() {
+		return {
+			marks: state.marks,
+			BookmarkRow: (mark) => {
+				return {
+					$template: "#bookmark-item-template",
+					onJump: handleJump,
+					onDelete: handleDelete,
+					onEdit: handleEdit,
+				};
+			},
+		};
+	}
+
+	bookMarkList = {
+		state,
+		refresh,
+		handleDelete,
+		handleEdit,
+		handleJump,
+		bookmarkPanelScope,
+	};
+
 	const store = reactive({
+		// add bookmark button
+		addBookMark: () => {
+			addBookMark(book);
+			refresh();
+		},
+
+		// open panel button
 		isPanelOpen: false,
 		togglePanel: () => {
 			store.isPanelOpen = !store.isPanelOpen;
 			if (store.isPanelOpen) {
-				refreshMarkPanel();
+				refresh();
 			}
 		},
+
+		bookmarkPanelScope,
 	});
 
 	const app = createApp(store);
+
 	return app;
 }
 
-let editModal;
-async function createPanelApp({ book }, ctx) {
-	await ensureTemplateMounted(
-		new URL("../../ui/modules/modal/template.html", import.meta.url),
-		"modal-template",
-	);
-
-	editModal = await createBookMarkEditModal({
+let bookMarkEditModal;
+async function createEditModalApp({ book }, ctx) {
+	bookMarkEditModal = await createBookMarkEditModal({
 		onSaveMeta: (meta) => {
 			modifyBookMark(meta.id, meta.name);
-			refreshMarkPanel();
+			bookMarkList.refresh();
 		},
 	});
 
 	const app = createApp({
-		editModal,
-		overlayScope: createOverlayScope(), // TODO: 是否有作用?
+		bookMarkEditModal,
 	});
 
 	return app;
-}
-
-export function BookMark() {}
-
-watch(
-	() => [activeBook.value],
-	([book]) => {
-		handleEvents(book);
-	},
-);
-
-// 更新书签面板内容
-function refreshMarkPanel() {
-	const ul = document.getElementsByClassName("book-mark-content")[0];
-	const marList = getBookMarks();
-	const resultStr = marList.map((e) => {
-		return `
-		<li class="book-mark-item clear" data-id="${e.id}" data-cfi="${e.cfi}" data-name="${e.name}" data-pos-y="${e.posY}">
-			<div class="book-mark-cfi left">
-				<a href="#!">${e.name}</a>
-			</div>
-			<div class="book-mark-control right">
-				<i class="material-icons book-mark-panel-delete" title="delete">delete</i>
-				<i class="material-icons book-mark-panel-edit" title="edit">assignment</i>
-			</div>
-		</li>`;
-	});
-
-	ul.innerHTML = resultStr.join("");
-}
-
-// TODO: refactor to petite-vue
-function handleEvents(book) {
-	// tool-bar 书签按钮的事件处理程序
-	document.getElementById("book-mark").addEventListener("click", (e) => {
-		addBookMark(book);
-		refreshMarkPanel();
-	});
-
-	// 书签面板的事件处理程序
-	document.getElementById("book-mark-panel").addEventListener("click", (e) => {
-		const target = e.target;
-		const ul = document.getElementsByClassName("book-mark-content")[0];
-
-		// 删除书签
-		if (target.className?.indexOf("book-mark-panel-delete") !== -1) {
-			const li = target.parentNode.parentNode;
-			const id = parseInt(li.getAttribute("data-id"), 10);
-			removeBookMark(id);
-			ul.removeChild(li);
-		}
-
-		// 编辑书签内容
-		if (target.className?.indexOf("book-mark-panel-edit") !== -1) {
-			const li = target.parentNode.parentNode;
-			const name = li.getAttribute("data-name");
-			const id = parseInt(li.getAttribute("data-id"), 10);
-			editModal.open({ name, id });
-		}
-
-		// 跳转
-		if (target.nodeName.toLocaleLowerCase() === "a") {
-			const cfi = target.parentNode.parentNode.getAttribute("data-cfi");
-			const prevCfi = book.renderer.currentChapterCfiBase;
-
-			book.gotoCfi(cfi).then(() => {
-				// 当跳转前与跳转后是相同页面时由于不能触发修改bookMarkFlag的值，因此需要单独处理
-				if (cfi.indexOf(prevCfi) !== -1) {
-					// 为真则说明目标页面与当前页面相同
-					const posY = target.parentNode.parentNode.getAttribute("data-pos-y");
-					utils.setYScroll(posY);
-					return;
-				}
-
-				// 在页面切换后定位 todo 更好的处理方式,观察者模式？
-				setTimeout(function () {
-					if (TOCState.bookMarkFlag) {
-						const posY =
-							target.parentNode.parentNode.getAttribute("data-pos-y");
-						utils.setYScroll(posY);
-						TOCState.bookMarkFlag = false;
-					} else {
-						setTimeout(arguments.callee, 10);
-					}
-				}, 10);
-			});
-		}
-
-		e.preventDefault();
-	});
 }
 
 // 记录书签信息
@@ -240,7 +251,7 @@ function modifyBookMark(markId, name) {
 }
 
 // 删除某本书的书签
-BookMark.removeBookMarks = (bookKey) => {
+export function removeBookMarks(bookKey) {
 	const markJSON = localStorage.getItem("book-marks");
 
 	if (markJSON) {
@@ -250,4 +261,4 @@ BookMark.removeBookMarks = (bookKey) => {
 			localStorage.setItem("book-marks", JSON.stringify(marks));
 		}
 	}
-};
+}

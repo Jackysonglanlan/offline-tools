@@ -1,0 +1,32 @@
+<template id="color-panel-template">
+
+  <div class="color-panel">
+    <div class="color-items">
+      <!-- background color -->
+      <div class="color-row">
+        <ul class="color-list background" title="select background color">
+          <li class="color-item custom-color-item" :class="{ selected: contentState.isSelected('background', 'custom') }" title="pick your color" :style="contentState.customStyle('background')" @click="contentState.selectItem('background', 'custom', $event)"></li>
+          <li v-for="(color, idx) in contentState.presetColors.background" :key="`bg-${idx}`" :style="`background-color: ${color};`" class="color-item" :class="{ selected: contentState.isSelected('background', idx) }" @click="contentState.selectItem('background', idx, $event)"></li>
+        </ul>
+      </div>
+
+      <!-- font color -->
+      <div class="color-row">
+        <ul class="color-list font" title="select font color">
+          <li class="color-item custom-color-item" :class="{ selected: contentState.isSelected('font', 'custom') }" title="pick your color" :style="contentState.customStyle('font')" @click="contentState.selectItem('font', 'custom', $event)"></li>
+          <li v-for="(color, idx) in contentState.presetColors.font" :key="`font-${idx}`" :style="`background-color: ${color};`" class="color-item" :class="{ selected: contentState.isSelected('font', idx) }" @click="contentState.selectItem('font', idx, $event)"></li>
+        </ul>
+      </div>
+
+      <!-- highlight color -->
+      <div class="color-row">
+        <ul class="color-list highlight" title="select highlight color">
+          <li v-for="(cls, idx) in contentState.highlightClasses" :key="`hl-${idx}`" class="color-item custom-color-item" :class="[cls, { selected: contentState.isSelected('highlight', idx) }]" @click="contentState.selectItem('highlight', idx, $event)"></li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="color-picker" class="color-picker"></div>
+  </div>
+
+</template>

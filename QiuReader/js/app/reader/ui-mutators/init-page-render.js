@@ -14,7 +14,7 @@ export function register(ctx) {
 }
 
 function initRender(title) {
-	$$("head title").textContent = `Qiu: ${title}`;
+	$$("head title").textContent += ` - ${title}`;
 
 	const bgColor = localStorage.getItem("bg-color") || "#1f1f1f";
 	UIUtils.setColor(bgColor, "background");

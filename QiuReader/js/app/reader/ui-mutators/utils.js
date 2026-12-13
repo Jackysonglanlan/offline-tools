@@ -13,23 +13,23 @@ UIUtils.setMargins = (vWidth) => {
 UIUtils.setColor = (color, type) => {
 	if (type === "background") {
 		$$("body").style.backgroundColor = color;
-		$$(
-			".color-list.background .color-item.custom-color-item",
-		).style.backgroundColor = color;
+		// $$(
+		// 	".color-list.background .color-item.custom-color-item",
+		// ).style.backgroundColor = color;
 		localStorage.setItem("bg-color", color);
 	}
 	if (type === "font") {
-		$$(".color-list.font .color-item.custom-color-item").style.backgroundColor =
-			color;
+		// $$(".color-list.font .color-item.custom-color-item").style.backgroundColor =
+		// 	color;
 		localStorage.setItem("font-color", color);
 	}
 	if (type === "highlight") {
 		const colors = color.split("$");
 		const highlights = Array.from($(".select-menu .ann-color"));
-		const hlColorItems = Array.from($(".highlight .color-item"));
+		// const hlColorItems = Array.from($(".highlight .color-item"));
 		highlights.forEach((hl, i) => {
 			hl.style.backgroundColor = colors[i];
-			hlColorItems[i].style.backgroundColor = colors[i];
+			// hlColorItems[i].style.backgroundColor = colors[i];
 		});
 		localStorage.setItem("hl-color", color);
 	}

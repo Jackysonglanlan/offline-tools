@@ -1,4 +1,4 @@
-import { createApp, reactive } from "@vue/petite-vue";
+import { reactive } from "@vue/petite-vue";
 
 // TODO: use book image as background image
 const nextBG = (() => {
@@ -11,11 +11,10 @@ const nextBG = (() => {
 	};
 })();
 
-function createBookListController({
-	onOpenBook,
-	onEditBook,
-	onDeleteBook,
-} = {}) {
+export function createBookListScope(
+	ctx,
+	{ onOpenBook, onEditBook, onDeleteBook } = {},
+) {
 	const state = reactive({
 		books: [],
 		BookCard,
@@ -45,8 +44,7 @@ function createBookListController({
 		if (!target) return;
 		if (patch.name !== undefined) target.name = patch.name;
 		if (patch.author !== undefined) target.author = patch.author;
-
-		console.log(state.books);
+		// console.log(state.books);
 	};
 
 	const removeBook = (key) => {
@@ -74,16 +72,4 @@ function createBookListController({
 		updateBook,
 		removeBook,
 	};
-}
-
-export function mountBookList(rootEl, deps = {}) {
-	const controller = createBookListController(deps);
-	const app = createApp(controller.state);
-
-	app.mount(rootEl);
-	deps.ctx?.onDispose(() => {
-		app.unmount();
-	});
-
-	return controller;
 }

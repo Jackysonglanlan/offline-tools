@@ -5,7 +5,7 @@ const PANEL_WIDTH = 256;
 const MARGIN = 5;
 const BOX_WIDTH = 15;
 
-export function mountColorPicker(rootEl, deps, ctx) {
+export function injectColorPicker(rootEl, deps, ctx) {
 	buildColorCanvasTo(rootEl, deps);
 	ctx.onDispose(() => {});
 }
@@ -46,7 +46,7 @@ function canvasClickHandler(event, colorSetter) {
 	} else {
 		return;
 	}
-	console.log("color: ", canvas.dataset.color);
+	// console.log("color: ", canvas.dataset.color);
 
 	paintBox(canvas, canvas.dataset.color, canvas.width - BOX_WIDTH, 0);
 	// typeof QiuColorPicker.onChange === "function" &&

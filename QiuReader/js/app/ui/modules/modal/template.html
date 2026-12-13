@@ -11,4 +11,6 @@
       <button v-for="(act, idx) in actions" :key="idx" type="button" class="btn-tip modal-close" :class="act.className || ''" :disabled="Boolean(act.disabled)" @click="act.onClick()">{{ act.label }}</button>
     </div>
   </div>
+
+  <div class="modal-overlay" v-scope="overlayScope()" :style="overlayStyle" @click="onClick()"></div>
 </template>
