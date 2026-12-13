@@ -7,7 +7,6 @@ import Toolbar from "@/app/reader/toolbar/index.js";
 import { openBook, readerStore } from "@/app/state/reader-store.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
-import QiuModal from "./common/modal.js";
 
 let copyText = ""; // 复制的文本内容
 
@@ -36,12 +35,11 @@ fixCopyPaste(document);
 async function beforeBookLoad(ctx) {
 	Pagination.init();
 	QiuPen.init();
-	QiuModal.init();
 	EPubHooks.init();
 }
 
 async function afterBookLoad(ctx, book) {
-	Toolbar.init(ctx, book);
+	await Toolbar.init(ctx, book);
 	mountTOC(ctx, "#toc", { book });
 }
 

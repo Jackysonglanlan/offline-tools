@@ -19,6 +19,10 @@
 </head>
 
 <body>
+  <div id="modals-root">
+    <div v-scope="editModal.scope()"></div>
+    <div v-scope="overlayScope()"></div>
+  </div>
 
   <header></header>
 
@@ -243,23 +247,6 @@
     </ul>
   </div>
   <div class="book-mark-overlay"></div>
-
-  <!--book-mark-modal-->
-  <div class="modal" id="book-mark-modal">
-    <div class="modal-header">Book Mark</div>
-    <div class="modal-content">
-      <div>
-        <div class="input-group">
-          <label for="book-mark-name">Mark</label>
-          <input type="text" id="book-mark-name">
-        </div>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn-tip modal-close book-mark-save" modal-target="book-mark-modal">Save</button>
-      <button class="btn-tip modal-close" modal-target="book-mark-modal">Cancel</button>
-    </div>
-  </div>
 
   <!--color-panel-->
   <div class="modal" id="color-panel" v-scope="colorPanelScope()">

@@ -2,21 +2,23 @@ import { createApp, reactive } from "@vue/petite-vue";
 import { State as TOCState } from "@/app/reader/toc.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook } from "@/app/state/reader-store.js";
+import { watch } from "@/app/state/watch.js";
+import { createBookMarkEditModal } from "@/app/ui/modules/book-mark-edit-modal/scope.js";
+import { createOverlayScope } from "@/app/ui/modules/modal/scope.js";
+import { ensureTemplateMounted } from "@/app/ui/modules/template-loader.js";
 
-// 记录书签信息
-// 以 book-marks 为键存储在 localStorage，值得 JSON 字符串
-// 序列化之前的对象以书籍的bookKey为属性，属性的值为MarkItem对象数组
-// MarkItem使用id为当前时间作为id
+export async function mountBookMark(
+	toobarBtnEl,
+	listCloseBtnEl,
+	panelEl,
+	deps,
+	ctx,
+) {
+	const btnApp = createBtnApp(deps, ctx);
+	btnApp.mount(toobarBtnEl);
+	btnApp.mount(listCloseBtnEl);
 
-export function mountBookMarkBtn(btnEl, panelEl, deps, ctx) {
-	const store = reactive({
-		isPanelOpen: false,
-	});
-
-	const btnApp = createApp(btnScope(store, deps, ctx));
-	btnApp.mount(btnEl);
-
-	const panelApp = createApp(panelScope(store, deps, ctx));
+	const panelApp = await createPanelApp(deps, ctx);
 	panelApp.mount(panelEl);
 
 	ctx.onDispose(() => {
@@ -27,67 +29,73 @@ export function mountBookMarkBtn(btnEl, panelEl, deps, ctx) {
 	return { btnApp, panelApp };
 }
 
-function MarkItem(cfi, posY) {
-	this.id = Date.now();
-	this.cfi = cfi;
-	this.name = cfi;
-	this.posY = posY;
-}
-
-function btnScope(store, { book }, ctx) {
-	return {
+function createBtnApp({ book }, ctx) {
+	const store = reactive({
+		isPanelOpen: false,
 		togglePanel: () => {
 			store.isPanelOpen = !store.isPanelOpen;
+			if (store.isPanelOpen) {
+				refreshMarkPanel();
+			}
 		},
-	};
+	});
+
+	const app = createApp(store);
+	return app;
 }
 
-function panelScope(store, { book }, ctx) {
-	return {
-		get isPanelOpen() {
-			return store.isPanelOpen;
-		},
+let editModal;
+async function createPanelApp({ book }, ctx) {
+	await ensureTemplateMounted(
+		new URL("../../ui/modules/modal/template.html", import.meta.url),
+		"modal-template",
+	);
 
-		togglePanel: () => {
-			store.isPanelOpen = !store.isPanelOpen;
+	editModal = await createBookMarkEditModal({
+		onSaveMeta: (meta) => {
+			modifyBookMark(meta.id, meta.name);
+			refreshMarkPanel();
 		},
+	});
 
-		refreshMarkPanel: () => {
-			console.log("TODO");
-		},
-	};
+	const app = createApp({
+		editModal,
+		overlayScope: createOverlayScope(), // TODO: 是否有作用?
+	});
+
+	return app;
 }
 
 export function BookMark() {}
 
-// watch(
-// 	() => [activeBook.value],
-// 	([book]) => {
-// 		handleEvents(book);
-// 	},
-// );
-
-BookMark.init = () => {
-	refreshMarkPanel();
-};
+watch(
+	() => [activeBook.value],
+	([book]) => {
+		handleEvents(book);
+	},
+);
 
 // 更新书签面板内容
 function refreshMarkPanel() {
 	const ul = document.getElementsByClassName("book-mark-content")[0];
 	const marList = getBookMarks();
-	const itemStr =
-		'<li class="book-mark-item clear" data-id="{id}" data-cfi="{cfi}" data-pos-y="{posY}"><div class="book-mark-cfi left"><a href="#!">{name}</a></div><div class="book-mark-control right"><i class="material-icons book-mark-panel-delete" title="delete">delete</i><i class="material-icons book-mark-panel-edit" title="edit">assignment</i></div></li>';
 	const resultStr = marList.map((e) => {
-		return itemStr
-			.replace("{cfi}", e.cfi)
-			.replace("{name}", e.name)
-			.replace("{posY}", e.posY)
-			.replace("{id}", e.id);
+		return `
+		<li class="book-mark-item clear" data-id="${e.id}" data-cfi="${e.cfi}" data-name="${e.name}" data-pos-y="${e.posY}">
+			<div class="book-mark-cfi left">
+				<a href="#!">${e.name}</a>
+			</div>
+			<div class="book-mark-control right">
+				<i class="material-icons book-mark-panel-delete" title="delete">delete</i>
+				<i class="material-icons book-mark-panel-edit" title="edit">assignment</i>
+			</div>
+		</li>`;
 	});
 
 	ul.innerHTML = resultStr.join("");
 }
 
+// TODO: refactor to petite-vue
 function handleEvents(book) {
 	// tool-bar 书签按钮的事件处理程序
 	document.getElementById("book-mark").addEventListener("click", (e) => {
@@ -97,10 +105,8 @@ function handleEvents(book) {
 
 	// 书签面板的事件处理程序
 	document.getElementById("book-mark-panel").addEventListener("click", (e) => {
-		const panel = document.getElementById("book-mark-panel"),
-			modal = document.getElementById("book-mark-modal"),
-			target = e.target,
-			ul = document.getElementsByClassName("book-mark-content")[0];
+		const target = e.target;
+		const ul = document.getElementsByClassName("book-mark-content")[0];
 
 		// 删除书签
 		if (target.className?.indexOf("book-mark-panel-delete") !== -1) {
@@ -113,12 +119,9 @@ function handleEvents(book) {
 		// 编辑书签内容
 		if (target.className?.indexOf("book-mark-panel-edit") !== -1) {
 			const li = target.parentNode.parentNode;
-			const cfi = li.getAttribute("data-cfi");
-			id = li.getAttribute("data-id");
-			modal.setAttribute("data-cfi", cfi);
-			modal.setAttribute("data-id", id);
-			document.getElementById("book-mark-name").value = "";
-			QiuModal.open("book-mark-modal"); // 打开编辑模态框
+			const name = li.getAttribute("data-name");
+			const id = parseInt(li.getAttribute("data-id"), 10);
+			editModal.open({ name, id });
 		}
 
 		// 跳转
@@ -151,31 +154,17 @@ function handleEvents(book) {
 
 		e.preventDefault();
 	});
+}
 
-	// 书签模态框save按钮的事件处理程序
-	document
-		.getElementById("book-mark-modal")
-		.addEventListener("click", function (e) {
-			const target = e.target,
-				lis = document.getElementsByClassName("book-mark-item");
+// 记录书签信息
+// 以 book-marks 为键存储在 localStorage，值得 JSON 字符串
+// 序列化之前的对象以书籍的bookKey为属性，属性的值为MarkItem对象数组
 
-			if (
-				target.className &&
-				target.className.indexOf("book-mark-save") !== -1
-			) {
-				const id = this.getAttribute("data-id");
-				const markName = document.getElementById("book-mark-name").value;
-				modifyBookMark(parseInt(id, 10), markName);
-
-				const element = Array.from(lis).filter((ele) => {
-					return ele.getAttribute("data-id") === id;
-				})[0];
-
-				element.getElementsByClassName(
-					"book-mark-cfi",
-				)[0].firstElementChild.textContent = markName;
-			}
-		});
+function MarkItem(cfi, posY) {
+	this.id = Date.now();
+	this.cfi = cfi;
+	this.name = cfi;
+	this.posY = posY;
 }
 
 // 添加书签
@@ -242,9 +231,10 @@ function modifyBookMark(markId, name) {
 	const markJSON = localStorage.getItem("book-marks");
 	const marks = JSON.parse(markJSON);
 
-	marks[key].forEach((e, i, arr) => {
-		arr[i].name = e.id === markId ? name : arr[i].name;
+	const mark = marks[key].find((item) => {
+		return item.id === markId;
 	});
+	mark.name = name;
 
 	localStorage.setItem("book-marks", JSON.stringify(marks));
 }

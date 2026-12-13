@@ -1,4 +1,5 @@
-import { BookMark, mountBookMarkBtn } from "@/app/reader/toolbar/book-mark.js";
+import QiuModal from "@/app/common/modal.js";
+import { mountBookMark } from "@/app/reader/toolbar/book-mark.js";
 import { mountColorPanel } from "@/app/reader/toolbar/color-panel.js";
 import { mountExitBtn } from "@/app/reader/toolbar/exit.js";
 import { mountFullScreenButton } from "@/app/reader/toolbar/full-screen.js";
@@ -8,12 +9,19 @@ import { loadUiMutators } from "@/app/reader/ui-mutators/bootstrap.js";
 
 function Toolbar() {}
 
-Toolbar.init = (ctx, book) => {
+Toolbar.init = async (ctx, book) => {
 	//
 	MainBody.init();
 
-	mountBookMarkBtn("#book-mark-list", "#book-mark-panel", { book }, ctx);
-	BookMark.init();
+	QiuModal.init();
+
+	await mountBookMark(
+		"#book-mark-panel",
+		"#book-mark-list",
+		"#modals-root",
+		{ book },
+		ctx,
+	);
 	SettingPanel.init();
 
 	mountExitBtn("#exit", null, ctx);
