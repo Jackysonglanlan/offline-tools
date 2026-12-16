@@ -7,7 +7,7 @@ export const activeBook = shallowRef(null); // 不用 Ref: epub 对象太大，�
 export const defaultSettings = {
 	VWidth: 95, // vertical 模式下的页面宽度 %
 	FontSize: 16, // px
-	LineHeight: 1.0, // em
+	LineHeight: 1.4, // em
 	LetterSpacing: 0.0, // px
 	WordSpacing: 0.0, // px
 	EnableHighlight: true,
