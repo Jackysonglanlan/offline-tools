@@ -1,4 +1,8 @@
-// TODO: change to UIMutatorUtils
+import utils from "@/app/reader/utils.js";
+
+// TODO: change to EBookUIMutator
+
+// WARNING: 因为要修改 ebook 中的 style，所以使用直接 dom 修改，无法使用 reactive
 function UIUtils() {
 	// body...
 }
@@ -10,6 +14,7 @@ UIUtils.setMargins = (vWidth) => {
 	bookHtml.style.width = `${vWidth}%`;
 };
 
+// TODO: refactory to reactive
 UIUtils.setColor = (color, type) => {
 	if (type === "background") {
 		$$("body").style.backgroundColor = color;
@@ -38,7 +43,12 @@ UIUtils.setColor = (color, type) => {
 UIUtils.setStyle = (lineHeight, letterSpacing, wordSpacing, fontSize) => {
 	const userStyleText = localStorage.getItem("stylesheet");
 
-	const iframe = $$("#epub-page-vertical").firstElementChild;
+	const eBookVerticalPage = $$("#epub-page-vertical");
+	if (!eBookVerticalPage) {
+		return;
+	}
+
+	const iframe = eBookVerticalPage.firstElementChild;
 
 	let style, userStyle;
 	if (iframe.contentDocument.getElementById("style-setting")) {
@@ -93,18 +103,6 @@ UIUtils.setStyle = (lineHeight, letterSpacing, wordSpacing, fontSize) => {
 	}
 
 	style.innerHTML = cssText;
-
-	const fontSizeEle = $$(".font-size");
-	fontSizeEle.textContent = `${fontSize}px`;
-
-	const lineHeightEle = $$(".line-height");
-	lineHeightEle.textContent = `${Number.parseFloat(lineHeight).toFixed(1)}em`;
-
-	const letterSpacingEle = $$(".letter-spacing");
-	letterSpacingEle.textContent = `${Number.parseFloat(letterSpacing).toFixed(1)}em`;
-
-	const wordSpacingEle = $$(".word-spacing");
-	wordSpacingEle.textContent = `${Number.parseFloat(wordSpacing).toFixed(1)}px`;
 };
 
 export default UIUtils;

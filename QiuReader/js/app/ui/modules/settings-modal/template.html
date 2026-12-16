@@ -1,0 +1,110 @@
+<template id="settings-template">
+  <div>
+
+    <!--字体：字体族、颜色、大小-->
+    <!--theme：普通、夜间-->
+    <div id="setting-tab" class="tab-set">
+      <ul class="tabs">
+        <li class="tab active"><a href="#font-setting">font</a></li>
+        <li class="tab"><a href="#spacing-setting">spacing</a></li>
+        <li class="tab"><a href="#style">style</a></li>
+        <li class="tab"><a href="#other">other</a></li>
+      </ul>
+      <div class="tab-panel" id="font-setting">
+        <div class="font-size-control">
+          <button class="btn-tip small font-size-reduce" @click="fontSizeDown">
+            <i class="material-icons">remove</i>
+          </button>
+          <span class="font-size">{{contentState.fontSize}}px</span>
+          <button class="btn-tip small font-size-add" @click="fontSizeUp">
+            <i class="material-icons">add</i>
+          </button>
+        </div>
+      </div>
+      <div class="tab-panel" id="spacing-setting">
+        <div class="spacing-control">
+          <div class="line-height-box">
+            <div class="clear spacing-info">
+              <span class="left second-msg">Line height</span>
+              <span class="line-height right">{{contentState.lineHeight}}em</span>
+            </div>
+            <div class="ctrl-btns">
+              <button class="btn-tip small line-height-reduce" @click="lineHeightDown">
+                <i class="material-icons">remove</i>
+              </button>
+              <button class="btn-tip small line-height-add" @click="lineHeightUp">
+                <i class="material-icons">add</i>
+              </button>
+            </div>
+          </div>
+          <div class="letter-spacing-box">
+            <div class="clear spacing-info">
+              <span class="left second-msg">Letter spacing</span>
+              <span class="letter-spacing right">{{contentState.letterSpacing}}em</span>
+            </div>
+            <div class="ctrl-btns">
+              <button class="btn-tip small letter-spacing-reduce" @click="letterSpacingDown">
+                <i class="material-icons">remove</i>
+              </button>
+              <button class="btn-tip small letter-spacing-add" @click="letterSpacingUp">
+                <i class="material-icons">add</i>
+              </button>
+            </div>
+          </div>
+          <div class="word-spacing-box">
+            <div class="clear spacing-info">
+              <span class="left second-msg">Word spacing</span>
+              <span class="word-spacing right">{{contentState.wordSpacing}}px</span>
+            </div>
+            <div class="ctrl-btns">
+              <button class="btn-tip small word-spacing-reduce" @click="wordSpacingDown">
+                <i class="material-icons">remove</i>
+              </button>
+              <button class="btn-tip small word-spacing-add" @click="wordSpacingUp">
+                <i class="material-icons">add</i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-panel" id="style">
+        <div class="style-control">
+          <label class="stylesheet" title="import stylesheet">
+            <i class="material-icons">stars</i>
+            <input type="file" accept="text/css" id="import-stylesheet" class="hidden" @change="importStylesheet($event.target.files[0])">
+          </label>
+          <button class="restore" id="restore-style" title="revert to the default style" @click="restoreStyle">
+            <i class="material-icons">restore</i>
+          </button>
+        </div>
+        <!--<div class="style-info">-->
+        <!--<span class="second-msg">find stylesheet?</span>-->
+        <!--&nbsp;-->
+        <!--<a href="https://github.com/bubble-Q/QiuReader/user-stylesheet" target="_blank">Go</a>-->
+        <!--</div>-->
+      </div>
+      <div class="tab-panel" id="other">
+        <div class="other-control">
+          <div class="other-row">
+            <span class="second-msg">Text Selection Highlight</span>
+            <div class="ctrl-btns">
+              <button class="btn-tip small" id="toggle-popup" @click="toggleHighlight">{{contentState.enableHighlight ? "enabled" : "disabled"}}</button>
+            </div>
+          </div>
+          <div class="left-right-margin other-row">
+            <span class="second-msg">Left and right margins</span>
+            <div class="ctrl-btns">
+              <button class="btn-tip small" id="reduce-lr-margin" @click="modifyLRMargins(false)">
+                <i class="material-icons">remove</i>
+              </button>
+              <button class="btn-tip small" id="add-lr-margin" @click="modifyLRMargins(true)">
+                <i class="material-icons">add</i>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</template>

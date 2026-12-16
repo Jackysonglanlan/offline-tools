@@ -1,5 +1,7 @@
 // QiuSettings对象保存设置信息，以JSON字符串存储在localStorage（键为settings）
 
+// TODO: remove after merged to js/app/state/reader-store.js
+
 // 因为要 serialize 为 json，所以不能声明为 function
 const QiuSettings = {};
 

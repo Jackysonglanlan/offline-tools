@@ -10,6 +10,7 @@ export const defaultSettings = {
 	LineHeight: 1.0, // em
 	LetterSpacing: 0.0, // px
 	WordSpacing: 0.0, // px
+	EnableHighlight: true,
 };
 
 // Reactive reading state
@@ -17,16 +18,16 @@ export const defaultSettings = {
 export const readerStore = reactive({
 	title: "No book open",
 
+	vWidth: defaultSettings.VWidth, // vertical 模式下的页面宽度 %
+	fontSize: defaultSettings.FontSize, // pxx
 	lineHeight: defaultSettings.LineHeight, // em
 	letterSpacing: defaultSettings.LetterSpacing, // px
 	wordSpacing: defaultSettings.WordSpacing, // px
-	fontSize: defaultSettings.FontSize, // pxx
-	vWidth: defaultSettings.VWidth, // vertical 模式下的页面宽度 %
 
 	style: false,
 
 	chapterDisplayed: false, // set true when epub.js trigger renderer:chapterDisplayed
-	popup: false, // highlight text select
+	enableHighlight: defaultSettings.EnableHighlight, // highlight text select
 	sideToc: true,
 });
 
@@ -37,6 +38,8 @@ triggerableField(readerStore, "chapterDisplayed", false);
 // 传递到动态添加到 epub 页面的 js 文件，即 js/epub 中的文件
 window.readerStore = readerStore;
 window.activeBook = activeBook;
+
+// 下面 fontSize 等属性在 js/app/reader/ui-mutators/change-style.js 中被 watch，用以调整 style
 
 readerStore.setFontSizeUp = () => {
 	readerStore.fontSize = Math.min(30, readerStore.fontSize + 1);

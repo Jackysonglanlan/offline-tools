@@ -4,6 +4,7 @@ import { createAppContext } from "@/app/context.js";
 import Pagination from "@/app/reader/pagination.js";
 import { mountTOC } from "@/app/reader/toc.js";
 import Toolbar from "@/app/reader/toolbar/index.js";
+import utils from "@/app/reader/utils.js";
 import { openBook, readerStore } from "@/app/state/reader-store.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
@@ -39,8 +40,8 @@ async function beforeBookLoad(ctx) {
 }
 
 async function afterBookLoad(ctx, book) {
-	await Toolbar.init(ctx, book);
 	mountTOC(ctx, "#toc", { book });
+	await Toolbar.init(ctx, book);
 }
 
 async function afterBookDisplayed(ctx, book) {}
@@ -78,10 +79,10 @@ async function init() {
 	await afterBookLoad(ctx, book);
 
 	book.on("renderer:chapterDisplayed", async () => {
-		await afterBookDisplayed(ctx, book);
-
 		// 通知发生了 renderer:chapterDisplayed
 		readerStore.force_chapterDisplayed();
+
+		await afterBookDisplayed(ctx, book);
 	});
 
 	renderBook(ctx, book);

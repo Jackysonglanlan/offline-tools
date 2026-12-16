@@ -1,7 +1,8 @@
 // 监听选中文本
 document.addEventListener("mouseup", (e) => {
 	var sel = window.getSelection();
-	if (!sel.isCollapsed && window.parent.readerStore.popup) selected(e);
+	if (!sel.isCollapsed && window.parent.readerStore.enableHighlight)
+		selected(e);
 	else
 		window.parent.document.getElementById("select-menu").style.visibility =
 			"hidden";

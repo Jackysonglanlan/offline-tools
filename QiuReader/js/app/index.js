@@ -50,7 +50,7 @@ async function _initBookInfoModal(ctx) {
 		bookEditModal,
 	});
 
-	app.mount("#modals-root");
+	app.mount("#book-edit-modal");
 
 	ctx.onDispose(() => {
 		app.unmount();

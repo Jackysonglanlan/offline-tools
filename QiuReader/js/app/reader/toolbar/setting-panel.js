@@ -1,121 +1,104 @@
+import { createApp, reactive } from "@vue/petite-vue";
+import QiuTab from "@/app/reader/toolbar/tab.js";
+import utils from "@/app/reader/utils.js";
 import { defaultSettings, readerStore } from "@/app/state/reader-store.js";
+import { createSettingsModal } from "@/app/ui/modules/settings-modal/scope.js";
 
-function SettingPanel() {
-	// body...
-}
+export async function mountSettingsPanel(
+	toobarOpenPanelBtnEl,
+	modalEl,
+	ctx,
+	deps,
+) {
+	const settingsScope = await createPanelScope(ctx, deps);
+	const modalApp = createApp(settingsScope);
+	modalApp.mount(modalEl);
 
-SettingPanel.init = () => {
-	_initFontAndSpacing(document);
+	const btnApp = createApp({
+		toggleSettingsPanel: () => settingsScope.settingsModal.open(),
+	});
+	btnApp.mount(toobarOpenPanelBtnEl);
 
-	_initStyle(document);
+	new QiuTab("setting-tab");
 
-	_initOther(document);
-};
-
-function _initFontAndSpacing(document) {
-	function _handleSettingsBtn(
-		increaseBtnClass,
-		decreaseBtnClass,
-		onIncrease,
-		onDecrease,
-	) {
-		return (e) => {
-			const target = e.target;
-
-			const addIcon =
-				document.getElementsByClassName(increaseBtnClass)[0].firstElementChild;
-
-			// 避免点击在icon上不能改变大小
-			if (target.classList?.contains(increaseBtnClass) || target === addIcon) {
-				onIncrease(addIcon);
-			}
-
-			const reduceIcon =
-				document.getElementsByClassName(decreaseBtnClass)[0].firstElementChild;
-
-			if (
-				target.classList?.contains(decreaseBtnClass) ||
-				target === reduceIcon
-			) {
-				onDecrease(reduceIcon);
-			}
-		};
-	}
-
-	// 调整 font-size
-	document
-		.getElementsByClassName("font-size-control")[0]
-		.addEventListener(
-			"click",
-			_handleSettingsBtn(
-				"font-size-add",
-				"font-size-reduce",
-				readerStore.setFontSizeUp,
-				readerStore.setFontSizeDown,
-			),
-		);
-
-	// 调整 line-height
-	document
-		.getElementsByClassName("line-height-box")[0]
-		.addEventListener(
-			"click",
-			_handleSettingsBtn(
-				"line-height-add",
-				"line-height-reduce",
-				readerStore.setLineHeightUp,
-				readerStore.setLineHeightDown,
-			),
-		);
-
-	// 调整 letter-spacing
-	document
-		.getElementsByClassName("letter-spacing-box")[0]
-		.addEventListener(
-			"click",
-			_handleSettingsBtn(
-				"letter-spacing-add",
-				"letter-spacing-reduce",
-				readerStore.setLetterSpacingUp,
-				readerStore.setLetterSpacingDown,
-			),
-		);
-
-	// 调整 word-spacing
-	document
-		.getElementsByClassName("word-spacing-box")[0]
-		.addEventListener(
-			"click",
-			_handleSettingsBtn(
-				"word-spacing-add",
-				"word-spacing-reduce",
-				readerStore.setWordSpacingUp,
-				readerStore.setWordSpacingDown,
-			),
-		);
-}
-
-function _initStyle(document) {
-	// 重置样式
-	$$("#restore-style").addEventListener("click", () => {
-		localStorage.setItem("stylesheet", "");
-		readerStore.reset_style();
+	ctx?.onDispose(() => {
+		btnApp.unmount();
+		modalApp.unmount();
 	});
 
-	// 用户自定义样式表
-	document
-		.getElementById("import-stylesheet")
-		.addEventListener("change", (e) => {
-			const files = e.target.files;
+	return { btnApp, modalApp };
+}
+
+async function createPanelScope(ctx, deps) {
+	const { modal, state } = await createSettingsModal(ctx, deps);
+
+	return {
+		settingsModal: modal,
+		...fontAndSpacingScope(state),
+		...styleScope(state),
+		...otherScope(state),
+	};
+}
+
+function fix1Float(num) {
+	return Number.parseFloat(num).toFixed(1);
+}
+
+function fontAndSpacingScope(state) {
+	return {
+		fontSizeUp: () => {
+			readerStore.setFontSizeUp();
+			state.fontSize = readerStore.fontSize;
+		},
+		fontSizeDown: () => {
+			readerStore.setFontSizeDown();
+			state.fontSize = readerStore.fontSize;
+		},
+
+		lineHeightUp: () => {
+			readerStore.setLineHeightUp();
+			state.lineHeight = fix1Float(readerStore.lineHeight);
+		},
+		lineHeightDown: () => {
+			readerStore.setLineHeightDown();
+			state.lineHeight = fix1Float(readerStore.lineHeight);
+		},
+
+		letterSpacingUp: () => {
+			readerStore.setLetterSpacingUp();
+			state.letterSpacing = fix1Float(readerStore.letterSpacing);
+		},
+		letterSpacingDown: () => {
+			readerStore.setLetterSpacingDown();
+			state.letterSpacing = fix1Float(readerStore.letterSpacing);
+		},
+
+		wordSpacingUp: () => {
+			readerStore.setWordSpacingUp();
+			state.wordSpacing = fix1Float(readerStore.wordSpacing);
+		},
+		wordSpacingDown: () => {
+			readerStore.setWordSpacingDown();
+			state.wordSpacing = fix1Float(readerStore.wordSpacing);
+		},
+	};
+}
+
+function styleScope(state) {
+	return {
+		restoreStyle: () => {
+			localStorage.setItem("stylesheet", "");
+			readerStore.reset_style();
+		},
+		importStylesheet: (file) => {
 			const reader = new FileReader();
 			const type = "text";
 
-			if (files[0].type.indexOf(type) === -1) {
+			if (file.type.indexOf(type) === -1) {
 				alert("Invalid file");
 				return;
 			}
-			reader.readAsText(files[0]);
-			files.length = 0;
+			reader.readAsText(file);
 
 			reader.onerror = () => {
 				alert(
@@ -128,26 +111,16 @@ function _initStyle(document) {
 				localStorage.setItem("stylesheet", reader.result);
 				onSetPageStyle();
 			};
-		});
-
-	document.getElementById("toggle-popup").textContent = readerStore.popup
-		? "enabled"
-		: "disabled";
-
-	// 对是否显示 popup 的设置
-	document.getElementById("toggle-popup").addEventListener("click", () => {
-		readerStore.popup = !readerStore.popup;
-		const button = document.getElementById("toggle-popup");
-		button.textContent = readerStore.popup ? "enabled" : "disabled";
-	});
+		},
+	};
 }
 
-function _initOther(document) {
+function otherScope(state) {
 	// 调整页面左右边距
-	function _modifyLRMargins(increase) {
-		// none page mode
-
+	const modifyLRMargins = (isIncrease) => {
 		// 原理: 通过修改 ebook 的 html width 值，来实现宽度调整
+		//
+		// 因为 ebook 内容是直接通过 innerHTML 写到 iframe 中的，所以无法 reactive，只能直接修改
 		//
 		// WARNING:
 		//   由于每本书的 layout 不一样，所以如果书里面有其他地方对 width 的限制(比如内层还有个 div 装 content，且 width=500px)，则
@@ -161,38 +134,20 @@ function _initOther(document) {
 			: defaultSettings.VWidth;
 
 		// 因为设置的是 margin width，所以内容是 100 - margin
-		if (increase)
+		if (isIncrease)
 			width = Math.max(100 - defaultSettings.VWidth, width - 1); // margin 最多到 10%，即 90% 内容宽度
 		else width = Math.min(defaultSettings.VWidth, width + 1);
 
 		bookHtml.style.width = `${width}%`;
 		readerStore.vWidth = width;
-	}
+	};
 
-	document
-		.getElementById("reduce-lr-margin")
-		.addEventListener("click", (ev) => {
-			_modifyLRMargins(false);
-		});
+	return {
+		toggleHighlight: () => {
+			readerStore.enableHighlight = !readerStore.enableHighlight;
+			state.enableHighlight = readerStore.enableHighlight;
+		},
 
-	document.getElementById("add-lr-margin").addEventListener("click", (ev) => {
-		_modifyLRMargins(true);
-	});
-
-	// 调整页面上下边距
-	function _modifyTBMargins(increase) {
-		alert("Not allowed to adjust the top and bottom margins in scroll mode.");
-	}
-
-	document
-		.getElementById("reduce-tb-margin")
-		.addEventListener("click", (ev) => {
-			_modifyTBMargins(false);
-		});
-
-	document.getElementById("add-tb-margin").addEventListener("click", (ev) => {
-		_modifyTBMargins(true);
-	});
+		modifyLRMargins,
+	};
 }
-
-export default SettingPanel;
