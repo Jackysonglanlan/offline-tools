@@ -193,13 +193,15 @@ iframe {
 	left: 300px;
 }
 
-.page {
-	position: absolute;
+#epub-page {
 	left: 80px;
 	right: 80px;
 	top: 0;
 	bottom: 0;
 	margin: auto;
+	height: 100dvh;
+	min-height: 0;
+	box-sizing: border-box;
 }
 
 .page.doc {

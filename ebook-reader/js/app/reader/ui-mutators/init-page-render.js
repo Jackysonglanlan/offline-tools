@@ -16,6 +16,8 @@ export function register(ctx) {
 function initRender(title) {
 	$$("head title").textContent += ` - ${title}`;
 
+	UIUtils.setMargins(readerStore.vWidth);
+
 	const bgColor = localStorage.getItem("bg-color") || "#1f1f1f";
 	UIUtils.setColor(bgColor, "background");
 
@@ -26,6 +28,4 @@ function initRender(title) {
 	if (hlColor) {
 		UIUtils.setColor(hlColor, "highlight");
 	}
-
-	UIUtils.setMargins(readerStore.vWidth);
 }

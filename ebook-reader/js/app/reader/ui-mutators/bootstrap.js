@@ -3,7 +3,6 @@ const MUTATOR_MODULES = [
 	"./init-page-render.js",
 	"./change-style.js",
 	"./change-margin.js",
-	"./vertical-mode.js",
 ];
 
 export async function loadUiMutators(ctx, modules = MUTATOR_MODULES) {
@@ -19,7 +18,7 @@ export async function loadUiMutators(ctx, modules = MUTATOR_MODULES) {
 		}),
 	);
 
-	for (const { register } of loaded) {
+	for (const { specifier, register } of loaded) {
 		if (ctx.signal?.aborted) break;
 		await register(ctx);
 	}

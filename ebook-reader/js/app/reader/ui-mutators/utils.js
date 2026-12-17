@@ -9,9 +9,13 @@ function UIUtils() {
 
 // 调整文档边距
 UIUtils.setMargins = (vWidth) => {
-	const bookHtml =
-		$$("#full-page-iframe").contentDocument.getElementsByTagName("html")[0];
-	bookHtml.style.width = `${vWidth}%`;
+	const bookHtml = $$("#epub-page")
+		.getElementsByTagName("iframe")[0]
+		.contentDocument.getElementsByTagName("html")[0];
+
+	const body = bookHtml.getElementsByTagName("body")[0];
+	console.log(body.style);
+	body.style.width = `${vWidth}%;`;
 };
 
 // TODO: refactory to reactive
@@ -43,12 +47,12 @@ UIUtils.setColor = (color, type) => {
 UIUtils.setStyle = (lineHeight, letterSpacing, wordSpacing, fontSize) => {
 	const userStyleText = localStorage.getItem("stylesheet");
 
-	const eBookVerticalPage = $$("#epub-page-vertical");
+	const eBookVerticalPage = $$("#epub-page");
 	if (!eBookVerticalPage) {
 		return;
 	}
 
-	const iframe = eBookVerticalPage.firstElementChild;
+	const iframe = $$("#epub-page").getElementsByTagName("iframe")[0];
 
 	let style, userStyle;
 	if (iframe.contentDocument.getElementById("style-setting")) {

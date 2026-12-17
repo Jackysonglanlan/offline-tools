@@ -35,28 +35,3 @@ export function register(ctx) {
 watch(readerStore.vWidthSource, ([width]) => {
 	UIUtils.setMargins(width);
 });
-
-watch(
-	() => [
-		readerStore.lineHeight,
-		readerStore.letterSpacing,
-		readerStore.wordSpacing,
-		readerStore.fontSize,
-	],
-	([lineHeight, letterSpacing, wordSpacing, fontSize]) => {
-		UIUtils.setStyle(lineHeight, letterSpacing, wordSpacing, fontSize);
-	},
-);
-
-watch(
-	readerStore.styleSource,
-	([_]) => {
-		UIUtils.setStyle(
-			defaultSettings.lineHeight,
-			defaultSettings.letterSpacing,
-			defaultSettings.wordSpacing,
-			defaultSettings.fontSize,
-		);
-	},
-	{ immediate: true },
-);

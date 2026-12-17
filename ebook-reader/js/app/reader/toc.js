@@ -1,15 +1,14 @@
 import { createApp, reactive } from "@vue/petite-vue";
-import utils from "@/app/reader/utils.js";
 import { readerStore } from "@/app/state/reader-store.js";
-import UI from "@/app/utils/ui.js";
 
 export const State = {
 	bookMarkFlag: false, // 标记：是否可以开始书签跳转了
 	anchorFlag: false, // 标记：是否可以开始判断锚点位置以定位
 };
 
-export function mountTOC(ctx, tocEl, deps) {
-	const tocSideBar = createApp(tocSidebarScope(ctx, deps));
+export async function mountTOC(ctx, tocEl, deps) {
+	const scope = await tocSidebarScope(ctx, deps);
+	const tocSideBar = createApp(scope);
 	tocSideBar.mount(tocEl);
 
 	ctx.onDispose(() => {
@@ -26,7 +25,7 @@ function collectToc(toc) {
 	return [];
 }
 
-function tocSidebarScope(ctx, { book }) {
+async function tocSidebarScope(ctx, { book }) {
 	const state = reactive({
 		isTOCOpen: true,
 
@@ -74,11 +73,8 @@ function tocSidebarScope(ctx, { book }) {
 		};
 	}
 
-	if (book?.getToc) {
-		book.getToc().then((toc) => {
-			state.chapters = collectToc(toc);
-		});
-	}
+	const toc = await book.loaded.navigation;
+	state.chapters = collectToc(toc);
 
 	return {
 		// toc-button
@@ -99,48 +95,8 @@ function tocSidebarScope(ctx, { book }) {
 }
 
 function displayChapter(book, tocHref) {
-	// console.log(`${href} ${Location.getCurrentLocation()}`);
-
 	const href = tocHref;
-	const previousHref = book.renderer.currentChapter.href;
-
-	// 是否是页面内跳转，比如在左侧 TOC 菜单点击同一个 chapter 下面的 sub chapter
-	const isInPageJump =
-		href.includes("#") && previousHref.startsWith(href.split("#")[0]);
-
-	// 页面内跳转，直接用锚点定位
-	if (isInPageJump) {
-		utils.pageYScrollTo(href.split("#")[1]); // 定位到锚点位置
-		return;
-	}
-
-	// ebook 的另一个 html 页，比如在左侧 TOC 菜单点击新的一个 chapter
-	book.goto(href).then(async () => {
-		if (!href.includes("#")) {
-			return;
-		}
-
-		const waitAfterFrames = async (minFrames, maxFrames, signal) => {
-			for (let frame = 0; frame < maxFrames; frame++) {
-				signal?.throwIfAborted();
-
-				// Always let at least `minFrames` paint before acting
-				await UI.nextAnimationFrame(signal);
-				signal?.throwIfAborted();
-
-				if (frame + 1 >= minFrames) {
-					return true;
-				}
-			}
-
-			return false;
-		};
-
-		const anchorId = href.split("#")[1];
-		if (anchorId) {
-			await waitAfterFrames(3, 60); // maxFrames 60: ~1s at 60fps
-			utils.pageYScrollTo(anchorId);
-			State.anchorFlag = false;
-		}
+	book.rendition.display(href).then(() => {
+		State.anchorFlag = false;
 	});
 }

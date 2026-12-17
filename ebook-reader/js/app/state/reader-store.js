@@ -69,19 +69,14 @@ readerStore.setWordSpacingDown = () => {
 	readerStore.wordSpacing = Math.max(-10, readerStore.wordSpacing - 0.1);
 };
 
-export async function openBook(epubOption) {
+export async function openBook(epubFile) {
 	//  Clean up any previously open book in one centralized place
 	if (activeBook?.value) {
 		activeBook.value.destroy();
 		activeBook.value = null;
 	}
 
-	const book = window.ePub(epubOption);
-
-	const metadata = await book.getMetadata();
-
-	readerStore.title = metadata.bookTitle || "Untitled Book";
-	activeBook.value = book; // Triggers all reactive subscribers atomically
+	const book = window.ePub(epubFile);
 
 	return book;
 }

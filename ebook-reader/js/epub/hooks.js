@@ -8,7 +8,8 @@ function EPubHooks() {
 watch(
 	() => [activeBook.value],
 	([book]) => {
-		addEPubHooks(book);
+		console.log(book);
+		// addEPubHooks(book);
 	},
 );
 

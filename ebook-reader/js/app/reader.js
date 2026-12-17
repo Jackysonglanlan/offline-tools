@@ -4,8 +4,14 @@ import { createAppContext } from "@/app/context.js";
 import Pagination from "@/app/reader/pagination.js";
 import { mountTOC } from "@/app/reader/toc.js";
 import Toolbar from "@/app/reader/toolbar/index.js";
+import UIUtils from "@/app/reader/ui-mutators/utils.js";
 import utils from "@/app/reader/utils.js";
-import { openBook, readerStore } from "@/app/state/reader-store.js";
+import {
+	activeBook,
+	defaultSettings,
+	openBook,
+	readerStore,
+} from "@/app/state/reader-store.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
 
@@ -22,7 +28,7 @@ function fixCopyPaste(document) {
 
 	// 解决复制粘贴问题的 hack
 	document.addEventListener("copy", (e) => {
-		const iframe = $$("#full-page-iframe");
+		const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
 
 		copyText =
 			iframe.contentDocument.getSelection().toString() ||
@@ -39,26 +45,128 @@ async function beforeBookLoad(ctx) {
 	EPubHooks.init();
 }
 
-async function afterBookLoad(ctx, book) {
-	mountTOC(ctx, "#toc", { book });
-	await Toolbar.init(ctx, book);
+async function afterBookLoad(ctx, book) {}
+
+function getActiveChapterDocument(rendition) {
+	const iframe =
+		rendition?.viewport?.container?.querySelector(".view-container iframe") ||
+		rendition?.viewport?.container?.querySelector("iframe") ||
+		document.querySelector("#epub-page iframe");
+
+	return iframe?.contentDocument ?? null;
 }
 
-async function afterBookDisplayed(ctx, book) {}
+function handleChapterBodyStyleOnRelocated(rendition) {
+	const applyToDoc = (doc) => {
+		const body = doc?.body;
+		if (!body) return;
 
-function renderBook(ctx, book) {
-	// 设置样式
-	book.setStyle("background-color", "transparent"); // 背景透明
+		if (body.style.getPropertyValue("width")) {
+			body.style.removeProperty("width");
+		}
+		if (body.style.getPropertyValue("padding")) {
+			body.style.removeProperty("padding");
+		}
+		if (body.style.getPropertyValue("margin")) {
+			body.style.setProperty("margin", "20px");
+		}
 
-	// 显示内容
-	const page = $$("#epub-page");
-	book.renderTo(page);
+		if (!body.style.getPropertyValue("background-color")) {
+			body.style.setProperty("background-color", "transparent", "important");
+		}
+
+		// let styleEl = doc.getElementById("body-override");
+		// if (!styleEl) {
+		//  styleEl = doc.createElement("style");
+		//  styleEl.id = "body-override";
+		//  doc.head.appendChild(styleEl);
+		// }
+		// styleEl.textContent = `
+		//   body {
+		//     padding: 0 !important;
+		//   }
+		// `;
+
+		// 定位到上次阅读的地方
+		const lastReadPosY = Location.getCurrentLocation().posY;
+		if (lastReadPosY !== 0) {
+			utils.setYScroll(lastReadPosY);
+		}
+		UIUtils.setStyle(
+			defaultSettings.lineHeight,
+			defaultSettings.letterSpacing,
+			defaultSettings.wordSpacing,
+			defaultSettings.fontSize,
+		);
+	};
+
+	rendition.on("relocated", (loc) => {
+		const doc = getActiveChapterDocument(rendition);
+		if (!doc) return;
+		applyToDoc(doc);
+	});
+}
+
+async function afterBookDisplayed(ctx, book, rendition) {
+	await mountTOC(ctx, "#toc", { book });
+	await Toolbar.init(ctx, book);
+
+	const metadata = book.packaging.metadata;
+	readerStore.title = metadata.get("title") || "Untitled Book";
+
+	const iframe = rendition.viewport.container.getElementsByTagName("iframe")[0];
+	const indexNum = window.location.href.lastIndexOf("/");
+	const pageUri = window.location.href.substring(0, indexNum);
+
+	iframe.contentDocument.head.appendChild(
+		utils.createLink(`${pageUri}/css/epub/single-page.css`),
+	);
+	iframe.contentDocument.head.appendChild(
+		utils.createLink(`${pageUri}/css/epub/common.css`),
+	);
+
+	// TODO: 不需要，删除相关代码
+
+	// 为页面添加动态脚本
+	// const bookBody = iframe.contentDocument.body;
+	// let script = utils.createScript(`${pageUri}/js/epub/locate.js`);
+	// bookBody.appendChild(script);
+	// const script = utils.createScript(`${pageUri}/js/epub/selection.js`);
+	// bookBody.appendChild(script);
+	// QiuPen.create(iframe.contentWindow.document);
+	// QiuPen.load(book);
+
+	// 监听进度变化，记录进度信息 TODO: 无效
+	iframe.contentWindow.onscroll = () => {
+		Location.recordCurrentLocation(book, false);
+	};
+}
+
+async function renderBook(ctx, book) {
+	// inject ebook 内容到指定位置
+	const rendition = book.renderTo("epub-page", {
+		flow: "scrolled",
+	});
+
+	rendition.on("displayed", async (section) => {
+		handleChapterBodyStyleOnRelocated(rendition);
+
+		// 通知发生了 renderer:chapterDisplayed
+		readerStore.force_chapterDisplayed();
+	});
 
 	// 跳转到上一次阅读点
 	if (Location.getCurrentLocation() != null) {
 		const pos = Location.getCurrentLocation();
-		book.gotoCfi(pos.cfi);
+		await rendition.display(pos.cfi);
+	} else {
+		await rendition.display();
 	}
+
+	await afterBookDisplayed(ctx, book, rendition);
+	activeBook.value = book; // Triggers all reactive subscribers atomically
+
+	return rendition;
 }
 
 async function init() {
@@ -71,21 +179,11 @@ async function init() {
 	// console.log(bookKey);
 
 	const result = await BookDB.getBook(bookKey);
-	const book = await openBook({
-		bookPath: result.content, // ebook file as ArrayBuffer
-		restore: false,
-	});
+	const book = await openBook(result.content); // ebook file as ArrayBuffer
 
 	await afterBookLoad(ctx, book);
 
-	book.on("renderer:chapterDisplayed", async () => {
-		// 通知发生了 renderer:chapterDisplayed
-		readerStore.force_chapterDisplayed();
-
-		await afterBookDisplayed(ctx, book);
-	});
-
-	renderBook(ctx, book);
+	const rendition = await renderBook(ctx, book);
 }
 
 await init();

@@ -14,7 +14,7 @@ window.$$ = utils.$$;
 
 // 锚点定位
 utils.pageYScrollTo = (targetId) => {
-	var iframe = document.getElementById("full-page-iframe");
+	const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
 	var target = iframe.contentDocument.getElementById(targetId);
 	iframe.contentWindow.document.getElementsByTagName("body")[0].scrollTop =
 		utils.getElementTop(target);
@@ -22,14 +22,14 @@ utils.pageYScrollTo = (targetId) => {
 
 // 获取垂直滚动模式下滚动条距顶部的距离
 utils.getYScroll = () => {
-	const iframe = document.getElementById("full-page-iframe");
+	const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
 	return iframe.contentWindow.document.getElementsByTagName("body")[0]
 		.scrollTop;
 };
 
 // 设置垂直滚动模式下滚动条距顶部的距离
 utils.setYScroll = (posY) => {
-	var iframe = document.getElementById("full-page-iframe");
+	const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
 	iframe.contentWindow.document.getElementsByTagName("body")[0].scrollTop =
 		posY;
 };
