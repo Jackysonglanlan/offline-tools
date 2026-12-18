@@ -42,6 +42,10 @@ async function afterBookLoad(ctx, book) {}
 async function afterBookDisplayed(ctx, book, rendition) {
 	await mountTOC(ctx, "#toc", { book });
 	await Toolbar.init(ctx, book);
+
+	const meta = book.packaging.metadata;
+	const title = meta.get("title") || "Untitled Book";
+	$$("head title").textContent += ` - ${title}`;
 }
 
 function testRenditionCallback(rendition) {
@@ -177,7 +181,7 @@ async function renderBook(ctx, book) {
 			readerStore.force_chapterFullyDisplayed();
 			activeBook.value = book;
 		},
-		{ quietMs: 150, oncePerDoc: true },
+		{ quietMs: 20, oncePerDoc: true },
 	);
 
 	rendition.on("rendered", (loc) => {

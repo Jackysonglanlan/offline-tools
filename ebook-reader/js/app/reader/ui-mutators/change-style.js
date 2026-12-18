@@ -16,13 +16,4 @@ export function register(ctx) {
 		},
 	);
 	ctx.onDispose(stop);
-
-	// stop = watch(
-	// 	readerStore.styleSource,
-	// 	([_]) => {
-	// 		UIUtils.resetStyle();
-	// 	},
-	// 	{ immediate: true },
-	// );
-	// ctx.onDispose(stop);
 }

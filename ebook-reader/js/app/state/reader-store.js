@@ -5,7 +5,8 @@ import { triggerableField } from "@/app/state/triggerable-field.js";
 export const activeBook = shallowRef(null); // 不用 Ref: epub 对象太大，里面的 key，会占用很多资源且没有任何边际收益
 
 const defaultSettings = {
-	Margin: 1, // vertical 模式下的 margin 宽度 %
+	Margin: 0, // vertical 模式下的 margin 宽度 %
+
 	FontSize: 16, // px
 	LineHeight: 1.4, // em
 	LetterSpacing: 0.0, // px
@@ -19,13 +20,12 @@ export function getDefaultSettings() {
 // Reactive reading state
 // TODO: read from db
 export const readerStore = reactive({
-	margin: defaultSettings.Margin, // vertical 模式下的页面宽度 %
+	margin: defaultSettings.Margin, // vertical 模式下的 margin 宽度 %
+
 	fontSize: defaultSettings.FontSize, // pxx
 	lineHeight: defaultSettings.LineHeight, // em
 	letterSpacing: defaultSettings.LetterSpacing, // px
 	wordSpacing: defaultSettings.WordSpacing, // px
-
-	style: false,
 
 	// set when ebook chapter is fully finish rendering
 	//
@@ -36,7 +36,6 @@ export const readerStore = reactive({
 });
 
 triggerableField(readerStore, "margin", defaultSettings.Margin);
-triggerableField(readerStore, "style", false);
 triggerableField(readerStore, "chapterFullyDisplayed", false);
 
 // 传递到动态添加到 epub 页面的 js 文件，即 js/epub 中的文件
@@ -80,7 +79,7 @@ export async function openBook(epubFile) {
 		activeBook.value = null;
 	}
 
-	const book = window.ePub(epubFile);
+	const book = await window.ePub(epubFile).opened;
 
 	return book;
 }
