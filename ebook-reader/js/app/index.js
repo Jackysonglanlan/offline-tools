@@ -1,6 +1,5 @@
 import { createApp, reactive } from "@vue/petite-vue";
 import bookDB from "@/app/common/bookDB.js";
-import QiuPen from "@/app/common/highlight.js";
 import Location from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
 import { createAddBookApp } from "@/app/index/add-book.js";
@@ -79,7 +78,6 @@ async function _initBookList(ctx) {
 
 				removeBookMarks(key);
 				Location.clear(key); // 删除阅读进度信息
-				QiuPen.clear(key);
 
 				console.log("书籍已删除:", book);
 			} catch (e) {

@@ -12,26 +12,48 @@ window.$ = utils.$;
 utils.$$ = (selector) => document.querySelector(selector);
 window.$$ = utils.$$;
 
+/**
+ * set ebook's <header><style>...</style></header>
+ *
+ * @param  {string} style css style like "body { padding: 0 !important;}"
+ */
+utils.setEbookHeaderStyle = (style) => {
+	let styleEl = doc.getElementById("body-override");
+	if (!styleEl) {
+		styleEl = doc.createElement("style");
+		styleEl.id = "body-override";
+		doc.head.appendChild(styleEl);
+	}
+	styleEl.textContent = `
+		  body {
+		    padding: 0 !important;
+		  }
+		`;
+};
+
+utils.ebookFrame = () => {
+	return document.querySelector("#epub-page iframe");
+};
+
+utils.ebookDoc = () => {
+	return utils.ebookFrame()?.contentDocument;
+};
+
 // 锚点定位
 utils.pageYScrollTo = (targetId) => {
-	const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
-	var target = iframe.contentDocument.getElementById(targetId);
-	iframe.contentWindow.document.getElementsByTagName("body")[0].scrollTop =
+	const target = utils.ebookDoc().getElementById(targetId);
+	utils.ebookDoc().getElementsByTagName("body")[0].scrollTop =
 		utils.getElementTop(target);
 };
 
 // 获取垂直滚动模式下滚动条距顶部的距离
 utils.getYScroll = () => {
-	const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
-	return iframe.contentWindow.document.getElementsByTagName("body")[0]
-		.scrollTop;
+	return utils.ebookDoc().getElementsByTagName("body")[0].scrollTop;
 };
 
 // 设置垂直滚动模式下滚动条距顶部的距离
 utils.setYScroll = (posY) => {
-	const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
-	iframe.contentWindow.document.getElementsByTagName("body")[0].scrollTop =
-		posY;
+	utils.ebookDoc().getElementsByTagName("body")[0].scrollTop = posY;
 };
 
 // 获取元素在页面的纵坐标

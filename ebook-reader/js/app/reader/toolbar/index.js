@@ -27,7 +27,7 @@ Toolbar.init = async (ctx, book) => {
 
 	await mountSettingsPanel("#setting", "#settings-modal-root", ctx, null);
 
-	loadUiMutators(ctx); // Fixme: 时序问题，必须在 toolbar 之后初始化，否则会找不到 dom ele
+	await loadUiMutators(ctx); // Fixme: 时序问题，必须在 toolbar 之后初始化，否则会找不到 dom ele
 };
 
 export default Toolbar;

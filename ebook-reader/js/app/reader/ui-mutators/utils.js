@@ -1,4 +1,5 @@
 import utils from "@/app/reader/utils.js";
+import { getDefaultSettings } from "@/app/state/reader-store.js";
 
 // TODO: change to EBookUIMutator
 
@@ -8,14 +9,15 @@ function UIUtils() {
 }
 
 // 调整文档边距
-UIUtils.setMargins = (vWidth) => {
-	const bookHtml = $$("#epub-page")
-		.getElementsByTagName("iframe")[0]
-		.contentDocument.getElementsByTagName("html")[0];
-
-	const body = bookHtml.getElementsByTagName("body")[0];
-	console.log(body.style);
-	body.style.width = `${vWidth}%;`;
+//
+// 因为 ebook 内容是直接通过 innerHTML 写到 iframe 中的，所以无法 reactive，只能直接修改
+//
+// WARNING:
+//   由于每本书的 layout 不一样，所以如果书里面有其他地方对 width 的限制(比如内层还有个 div 装 content，且 width=500px)，则
+//   最终的 width 会被书中 layout 约束
+UIUtils.setMargins = (margin) => {
+	const body = utils.ebookDoc().getElementsByTagName("body")[0];
+	body.style.setProperty("margin", `${margin}%`, "important");
 };
 
 // TODO: refactory to reactive
@@ -32,47 +34,38 @@ UIUtils.setColor = (color, type) => {
 		// 	color;
 		localStorage.setItem("font-color", color);
 	}
-	if (type === "highlight") {
-		const colors = color.split("$");
-		const highlights = Array.from($(".select-menu .ann-color"));
-		// const hlColorItems = Array.from($(".highlight .color-item"));
-		highlights.forEach((hl, i) => {
-			hl.style.backgroundColor = colors[i];
-			// hlColorItems[i].style.backgroundColor = colors[i];
-		});
-		localStorage.setItem("hl-color", color);
-	}
 };
 
-UIUtils.setStyle = (lineHeight, letterSpacing, wordSpacing, fontSize) => {
+UIUtils.resetStyle = () => {
+	const defaultSettings = getDefaultSettings();
+	UIUtils.setStyle({
+		lineHeight: defaultSettings.LineHeight,
+		letterSpacing: defaultSettings.LetterSpacing,
+		wordSpacing: defaultSettings.WordSpacing,
+		fontSize: defaultSettings.FontSize,
+	});
+};
+
+UIUtils.setStyle = ({ lineHeight, letterSpacing, wordSpacing, fontSize }) => {
+	// console.log(lineHeight, letterSpacing, wordSpacing, fontSize);
+
 	const userStyleText = localStorage.getItem("stylesheet");
 
-	const eBookVerticalPage = $$("#epub-page");
-	if (!eBookVerticalPage) {
+	const ebookDoc = utils.ebookDoc();
+	if (!ebookDoc) {
+		console.warn("[WARN] no ebook document to set style");
 		return;
 	}
 
-	const iframe = $$("#epub-page").getElementsByTagName("iframe")[0];
-
-	let style, userStyle;
-	if (iframe.contentDocument.getElementById("style-setting")) {
-		style = iframe.contentDocument.getElementById("style-setting");
+	let docStyle;
+	if (ebookDoc.getElementById("style-setting")) {
+		docStyle = ebookDoc.getElementById("style-setting");
 	} else {
-		style = iframe.contentDocument.createElement("style");
-		style.id = "style-setting";
-		iframe.contentDocument.head.appendChild(style);
+		docStyle = ebookDoc.createElement("style");
+		docStyle.id = "style-setting";
+		ebookDoc.head.appendChild(docStyle);
 	}
-
-	if (iframe.contentDocument.getElementById("user-style")) {
-		userStyle = iframe.contentDocument.getElementById("user-style");
-	} else {
-		userStyle = iframe.contentDocument.createElement("style");
-		userStyle.id = "user-style";
-		iframe.contentDocument.head.appendChild(userStyle);
-	}
-	userStyle.innerHTML = userStyleText;
-
-	let cssText = `
+	const cssText = `
     h1, h2, h3, h4, h5, h6, a, article, cite, code, div, li, p, pre, span, table {
       font-size: ${fontSize}px !important;
       line-height: ${lineHeight}em !important;
@@ -84,29 +77,17 @@ UIUtils.setStyle = (lineHeight, letterSpacing, wordSpacing, fontSize) => {
       max-width: 100% !important;
     },
   `;
+	docStyle.innerHTML = cssText;
 
-	// 从设置面板来更换高亮颜色
-	const colors = localStorage.getItem("hl-color");
-	if (colors) {
-		const classes = [
-			".hl-red",
-			".hl-yellow",
-			".hl-green",
-			".hl-blue",
-			".hl-orange",
-		];
-
-		const colorStyle = colors
-			?.split("$")
-			.map((color, i) => {
-				return `${classes[i]} {\n\tbackground-color: ${color} !important;\n}\n`;
-			})
-			.join("");
-
-		cssText += colorStyle;
+	let userStyle;
+	if (ebookDoc.getElementById("user-style")) {
+		userStyle = ebookDoc.getElementById("user-style");
+	} else {
+		userStyle = ebookDoc.createElement("style");
+		userStyle.id = "user-style";
+		ebookDoc.head.appendChild(userStyle);
 	}
-
-	style.innerHTML = cssText;
+	userStyle.innerHTML = userStyleText;
 };
 
 export default UIUtils;

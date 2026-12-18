@@ -1,15 +1,14 @@
 import { reactive } from "@vue/petite-vue";
-import { defaultSettings, readerStore } from "@/app/state/reader-store.js";
+import { getDefaultSettings } from "@/app/state/reader-store.js";
 import { createModal } from "../modal/scope.js";
 
 export async function createSettingsModal(ctx, deps) {
+	const defaultSettings = getDefaultSettings();
 	const state = reactive({
 		fontSize: defaultSettings.FontSize,
 		lineHeight: defaultSettings.LineHeight,
 		letterSpacing: defaultSettings.LetterSpacing,
 		wordSpacing: defaultSettings.WordSpacing,
-		//
-		enableHighlight: true,
 	});
 
 	const modal = await createModal("modules/settings-modal/template.html", {

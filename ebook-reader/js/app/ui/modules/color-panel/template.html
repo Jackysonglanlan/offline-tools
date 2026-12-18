@@ -18,12 +18,6 @@
         </ul>
       </div>
 
-      <!-- highlight color -->
-      <div class="color-row">
-        <ul class="color-list highlight" title="select highlight color">
-          <li v-for="(cls, idx) in contentState.highlightClasses" :key="`hl-${idx}`" class="color-item custom-color-item" :class="[cls, { selected: contentState.isSelected('highlight', idx) }]" @click="contentState.selectItem('highlight', idx, $event)"></li>
-        </ul>
-      </div>
     </div>
 
     <div id="color-picker" class="color-picker"></div>

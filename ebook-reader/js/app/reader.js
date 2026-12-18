@@ -1,17 +1,10 @@
-import QiuPen from "@/app/common/highlight.js";
 import Location from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
 import Pagination from "@/app/reader/pagination.js";
 import { mountTOC } from "@/app/reader/toc.js";
 import Toolbar from "@/app/reader/toolbar/index.js";
-import UIUtils from "@/app/reader/ui-mutators/utils.js";
 import utils from "@/app/reader/utils.js";
-import {
-	activeBook,
-	defaultSettings,
-	openBook,
-	readerStore,
-} from "@/app/state/reader-store.js";
+import { activeBook, openBook, readerStore } from "@/app/state/reader-store.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
 
@@ -41,105 +34,134 @@ fixCopyPaste(document);
 
 async function beforeBookLoad(ctx) {
 	Pagination.init();
-	QiuPen.init();
 	EPubHooks.init();
 }
 
 async function afterBookLoad(ctx, book) {}
 
-function getActiveChapterDocument(rendition) {
-	const iframe =
-		rendition?.viewport?.container?.querySelector(".view-container iframe") ||
-		rendition?.viewport?.container?.querySelector("iframe") ||
-		document.querySelector("#epub-page iframe");
-
-	return iframe?.contentDocument ?? null;
-}
-
-function handleChapterBodyStyleOnRelocated(rendition) {
-	const applyToDoc = (doc) => {
-		const body = doc?.body;
-		if (!body) return;
-
-		if (body.style.getPropertyValue("width")) {
-			body.style.removeProperty("width");
-		}
-		if (body.style.getPropertyValue("padding")) {
-			body.style.removeProperty("padding");
-		}
-		if (body.style.getPropertyValue("margin")) {
-			body.style.setProperty("margin", "20px");
-		}
-
-		if (!body.style.getPropertyValue("background-color")) {
-			body.style.setProperty("background-color", "transparent", "important");
-		}
-
-		// let styleEl = doc.getElementById("body-override");
-		// if (!styleEl) {
-		//  styleEl = doc.createElement("style");
-		//  styleEl.id = "body-override";
-		//  doc.head.appendChild(styleEl);
-		// }
-		// styleEl.textContent = `
-		//   body {
-		//     padding: 0 !important;
-		//   }
-		// `;
-
-		// 定位到上次阅读的地方
-		const lastReadPosY = Location.getCurrentLocation().posY;
-		if (lastReadPosY !== 0) {
-			utils.setYScroll(lastReadPosY);
-		}
-		UIUtils.setStyle(
-			defaultSettings.lineHeight,
-			defaultSettings.letterSpacing,
-			defaultSettings.wordSpacing,
-			defaultSettings.fontSize,
-		);
-	};
-
-	rendition.on("relocated", (loc) => {
-		const doc = getActiveChapterDocument(rendition);
-		if (!doc) return;
-		applyToDoc(doc);
-	});
-}
-
 async function afterBookDisplayed(ctx, book, rendition) {
 	await mountTOC(ctx, "#toc", { book });
 	await Toolbar.init(ctx, book);
+}
 
-	const metadata = book.packaging.metadata;
-	readerStore.title = metadata.get("title") || "Untitled Book";
+function testRenditionCallback(rendition) {
+	rendition.on("started", async (arg) => {
+		console.log("started", arg);
+	});
+	rendition.on("attached", async (arg) => {
+		console.log("attached", arg);
+	});
 
-	const iframe = rendition.viewport.container.getElementsByTagName("iframe")[0];
-	const indexNum = window.location.href.lastIndexOf("/");
-	const pageUri = window.location.href.substring(0, indexNum);
+	// ebook element 挂载到 dom tree，注意: ebook 内容 element 还没有 render
+	rendition.on("displayed", async (obj) => {
+		console.log("displayed", obj);
+	});
 
-	iframe.contentDocument.head.appendChild(
-		utils.createLink(`${pageUri}/css/epub/single-page.css`),
-	);
-	iframe.contentDocument.head.appendChild(
-		utils.createLink(`${pageUri}/css/epub/common.css`),
-	);
+	// ebook 的所有 element 都被 render，注意: ebook 某些 style 还没计算出来，比如 <body> height, width
+	rendition.on("rendered", async (obj) => {
+		console.log("rendered", obj);
+	});
 
-	// TODO: 不需要，删除相关代码
+	// 会频繁调用，时机不明
+	rendition.on("relocated", (loc) => {
+		console.log("relocated", loc.end.displayed);
+	});
 
-	// 为页面添加动态脚本
-	// const bookBody = iframe.contentDocument.body;
-	// let script = utils.createScript(`${pageUri}/js/epub/locate.js`);
-	// bookBody.appendChild(script);
-	// const script = utils.createScript(`${pageUri}/js/epub/selection.js`);
-	// bookBody.appendChild(script);
-	// QiuPen.create(iframe.contentWindow.document);
-	// QiuPen.load(book);
+	// 会频繁调用，时机不明
+	rendition.on("layout", (obj) => {
+		console.log("layout", obj);
+	});
+}
 
-	// 监听进度变化，记录进度信息 TODO: 无效
-	iframe.contentWindow.onscroll = () => {
-		Location.recordCurrentLocation(book, false);
-	};
+// epub.js 的回调接口缺乏一个 "chapter 完全渲染完" 的回调，它只有 rendered 回调。
+//
+// 在 rendered 后，浏览器还在不断计算整个 chapter body 的 width/height。
+//
+// 所以专门写了这个 detector: 检测什么时候 body 的 size 不再变化，再触发 onFinish
+//
+// @param bool oncePerDoc: allow each new chapter Document runs once
+function createBodySizeDetector(
+	onFinish,
+	{ quietMs = 20, oncePerDoc = true } = {},
+) {
+	// if a single chapter ever gets re-rendered into a new iframe / Document, WeakSet won't block it.
+	const firedDocs = new WeakSet();
+	let observer = null;
+	let observedBody = null;
+	let quietTimer = null;
+	let applying = false;
+	let disposed = false;
+
+	function clearTimer() {
+		clearTimeout(quietTimer);
+		quietTimer = null;
+	}
+
+	function disconnectObserver() {
+		observer?.disconnect();
+		observer = null;
+		observedBody = null;
+	}
+
+	function watch(doc) {
+		if (disposed || !doc?.body) return;
+		if (oncePerDoc && firedDocs.has(doc)) return;
+
+		const body = doc.body;
+		if (body !== observedBody) {
+			disconnectObserver();
+			observedBody = body;
+
+			const RO = doc.defaultView?.ResizeObserver || globalThis.ResizeObserver;
+			if (RO) {
+				observer = new RO(() => {
+					// 每当 body 的 size 变换时这里就会回调
+					if (applying || disposed) return;
+					scheduleQuiet(doc);
+				});
+				observer.observe(body);
+			}
+		}
+
+		// Arm an initial quiet window even if width never changes after attach.
+		scheduleQuiet(doc);
+	}
+
+	function scheduleQuiet(doc) {
+		clearTimer();
+		quietTimer = setTimeout(() => {
+			quietTimer = null;
+			if (disposed || !doc?.body) return;
+			if (oncePerDoc && firedDocs.has(doc)) return;
+
+			if (oncePerDoc) {
+				firedDocs.add(doc);
+			}
+			disconnectObserver();
+
+			applying = true;
+			try {
+				onFinish?.(doc);
+			} finally {
+				// Keep guard across the immediate layout/paint tick triggered by cleanup.
+				requestAnimationFrame(() => {
+					applying = false;
+				});
+			}
+		}, quietMs);
+	}
+
+	function cancel() {
+		clearTimer();
+		disconnectObserver();
+	}
+
+	function dispose() {
+		disposed = true;
+		cancel();
+	}
+
+	return { watch, cancel, dispose };
 }
 
 async function renderBook(ctx, book) {
@@ -148,23 +170,27 @@ async function renderBook(ctx, book) {
 		flow: "scrolled",
 	});
 
-	rendition.on("displayed", async (section) => {
-		handleChapterBodyStyleOnRelocated(rendition);
+	// testRenditionCallback(rendition);
 
-		// 通知发生了 renderer:chapterDisplayed
-		readerStore.force_chapterDisplayed();
+	const detector = createBodySizeDetector(
+		(doc) => {
+			readerStore.force_chapterFullyDisplayed();
+			activeBook.value = book;
+		},
+		{ quietMs: 150, oncePerDoc: true },
+	);
+
+	rendition.on("rendered", (loc) => {
+		detector.watch(utils.ebookDoc());
 	});
 
-	// 跳转到上一次阅读点
+	// 跳转到上一次阅读的 chapter
 	if (Location.getCurrentLocation() != null) {
 		const pos = Location.getCurrentLocation();
 		await rendition.display(pos.cfi);
 	} else {
 		await rendition.display();
 	}
-
-	await afterBookDisplayed(ctx, book, rendition);
-	activeBook.value = book; // Triggers all reactive subscribers atomically
 
 	return rendition;
 }
@@ -184,6 +210,17 @@ async function init() {
 	await afterBookLoad(ctx, book);
 
 	const rendition = await renderBook(ctx, book);
+
+	await afterBookDisplayed(ctx, book, rendition);
+
+	// const detector = pageRenderFinishedDetector(() => {
+	// 	readerStore.force_chapterFullyDisplayed();
+	// 	activeBook.value = book; // Triggers all reactive subscribers atomically
+	// });
+	// rendition.on("relocated", (loc) => {
+	// 	console.log("xxxx");
+	// 	detector.fire();
+	// });
 }
 
 await init();

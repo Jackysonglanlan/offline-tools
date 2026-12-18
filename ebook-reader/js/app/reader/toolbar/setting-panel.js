@@ -1,7 +1,6 @@
 import { createApp, reactive } from "@vue/petite-vue";
 import QiuTab from "@/app/reader/toolbar/tab.js";
-import utils from "@/app/reader/utils.js";
-import { defaultSettings, readerStore } from "@/app/state/reader-store.js";
+import { getDefaultSettings, readerStore } from "@/app/state/reader-store.js";
 import { createSettingsModal } from "@/app/ui/modules/settings-modal/scope.js";
 
 export async function mountSettingsPanel(
@@ -118,36 +117,14 @@ function styleScope(state) {
 function otherScope(state) {
 	// 调整页面左右边距
 	const modifyLRMargins = (isIncrease) => {
-		// 原理: 通过修改 ebook 的 html width 值，来实现宽度调整
-		//
-		// 因为 ebook 内容是直接通过 innerHTML 写到 iframe 中的，所以无法 reactive，只能直接修改
-		//
-		// WARNING:
-		//   由于每本书的 layout 不一样，所以如果书里面有其他地方对 width 的限制(比如内层还有个 div 装 content，且 width=500px)，则
-		//   最终的 width 会被书中 layout 约束
+		let margin = readerStore.margin;
+		if (!isIncrease) margin = Math.max(0, margin - 1);
+		else margin = Math.min(10, margin + 1);
 
-		// bookHtml 是 ebook 自己的 html 标签，嵌在 reader.html 的 full-page-iframe 中
-		const bookHtml =
-			$$("#full-page-iframe").contentDocument.getElementsByTagName("html")[0];
-		let width = bookHtml.style.width
-			? parseInt(bookHtml.style.width.replace("%", ""), 10)
-			: defaultSettings.VWidth;
-
-		// 因为设置的是 margin width，所以内容是 100 - margin
-		if (isIncrease)
-			width = Math.max(100 - defaultSettings.VWidth, width - 1); // margin 最多到 10%，即 90% 内容宽度
-		else width = Math.min(defaultSettings.VWidth, width + 1);
-
-		bookHtml.style.width = `${width}%`;
-		readerStore.vWidth = width;
+		readerStore.margin = margin;
 	};
 
 	return {
-		toggleHighlight: () => {
-			readerStore.enableHighlight = !readerStore.enableHighlight;
-			state.enableHighlight = readerStore.enableHighlight;
-		},
-
 		modifyLRMargins,
 	};
 }

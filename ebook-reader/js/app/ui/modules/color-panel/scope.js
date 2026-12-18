@@ -72,7 +72,7 @@ async function modal(ctx, deps) {
 
 function colorPanelScope(ctx, deps) {
 	const state = reactive({
-		selectedKind: null, // 'background' | 'font' | 'highlight' | null
+		selectedKind: null, // 'background' | 'font' | null
 		selectedSlot: null, // number | 'custom' | null
 		selectedEl: null,
 		customColors: {
@@ -86,13 +86,6 @@ function colorPanelScope(ctx, deps) {
 			background: ["#f6ebd0", "#f1f3f4", "#f7f6f2", "#666"],
 			font: ["#000", "#444", "#d3d3d3", "#e5e5e5"],
 		},
-		highlightClasses: [
-			"bg-red",
-			"bg-yellow",
-			"bg-green",
-			"bg-blue",
-			"bg-orange",
-		],
 
 		isSelected(kind, slot) {
 			return state.selectedKind === kind && state.selectedSlot === slot;
@@ -127,16 +120,6 @@ function colorPanelScope(ctx, deps) {
 
 			if (state.selectedKind === "font") {
 				UIUtils.setColor(color, "font");
-			}
-
-			// TODO: 以前的代码(见 https://github.com/qixiaoo/QiuReader)，待重构
-			if (state.selectedKind === "highlight") {
-				const panelEl = element.closest("#color-panel");
-				const items = Array.from(
-					panelEl?.querySelectorAll(".highlight .color-item") ?? [],
-				);
-				const colors = items.map((c) => utils.getStyle(c, "background-color"));
-				UIUtils.setColor(colors.join("$"), "highlight");
 			}
 
 			UIUtils.setStyle();

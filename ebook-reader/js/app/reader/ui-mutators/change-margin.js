@@ -3,7 +3,7 @@ import { readerStore } from "@/app/state/reader-store.js";
 import { watch } from "@/app/state/watch.js";
 
 export function register(ctx) {
-	const stop = watch(readerStore.vWidthSource, ([width]) => {
+	const stop = watch(readerStore.marginSource, ([width]) => {
 		UIUtils.setMargins(width);
 	});
 
