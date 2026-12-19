@@ -1,10 +1,10 @@
-import Location from "@/app/common/location.js";
+import { Location } from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
-import Pagination from "@/app/reader/pagination.js";
-import { mountTOC } from "@/app/reader/toc.js";
+import { mountMain } from "@/app/reader/main.js";
 import Toolbar from "@/app/reader/toolbar/index.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook, openBook, readerStore } from "@/app/state/reader-store.js";
+import Debouncer from "@/app/utils/debouncer.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
 
@@ -32,21 +32,20 @@ function fixCopyPaste(document) {
 }
 fixCopyPaste(document);
 
-async function beforeBookLoad(ctx) {
-	Pagination.init();
+async function beforeBookOpened(ctx) {
 	EPubHooks.init();
 }
 
-async function afterBookLoad(ctx, book) {}
-
-async function afterBookDisplayed(ctx, book, rendition) {
-	await mountTOC(ctx, "#toc", { book });
+async function afterBookOpened(ctx, book) {
+	await mountMain(ctx, book);
 	await Toolbar.init(ctx, book);
 
 	const meta = book.packaging.metadata;
 	const title = meta.get("title") || "Untitled Book";
 	$$("head title").textContent += ` - ${title}`;
 }
+
+async function afterBookDisplayed(ctx, book) {}
 
 function testRenditionCallback(rendition) {
 	rendition.on("started", async (arg) => {
@@ -168,7 +167,7 @@ function createBodySizeDetector(
 	return { watch, cancel, dispose };
 }
 
-async function renderBook(ctx, book) {
+async function displayBook(ctx, book) {
 	// inject ebook 内容到指定位置
 	const rendition = book.renderTo("epub-page", {
 		flow: "scrolled",
@@ -184,24 +183,29 @@ async function renderBook(ctx, book) {
 		{ quietMs: 20, oncePerDoc: true },
 	);
 
-	rendition.on("rendered", (loc) => {
+	rendition.on("rendered", (_) => {
 		detector.watch(utils.ebookDoc());
 	});
 
-	// 跳转到上一次阅读的 chapter
-	if (Location.getCurrentLocation() != null) {
-		const pos = Location.getCurrentLocation();
-		await rendition.display(pos.cfi);
-	} else {
-		await rendition.display();
-	}
+	// WARNING: 一定要先读取 lastTime，再注册 "relocated"，以免 lastTime 被覆盖(relocated 在 chapter 渲染时也会回调)
+	const loc = Location.getCurrentLocation("lastTime", localStorage);
+	const target = Location.normalizeLocation(null, loc);
+	await rendition.display(target);
+
+	const debouncer = Debouncer((loc) => {
+		// 监听进度变化，记录进度信息
+		Location.recordCurrentLocation(loc, localStorage);
+	});
+
+	// relocated 在滚动时不断回调，包括在 chapter 渲染时(在短时间内调用几十次)，所以需要 Debouncer
+	rendition.on("relocated", debouncer.fire);
 
 	return rendition;
 }
 
 async function init() {
 	const ctx = createAppContext();
-	await beforeBookLoad(ctx);
+	await beforeBookOpened(ctx);
 
 	await BookDB.open();
 
@@ -211,20 +215,11 @@ async function init() {
 	const result = await BookDB.getBook(bookKey);
 	const book = await openBook(result.content); // ebook file as ArrayBuffer
 
-	await afterBookLoad(ctx, book);
+	await afterBookOpened(ctx, book);
 
-	const rendition = await renderBook(ctx, book);
+	await displayBook(ctx, book);
 
-	await afterBookDisplayed(ctx, book, rendition);
-
-	// const detector = pageRenderFinishedDetector(() => {
-	// 	readerStore.force_chapterFullyDisplayed();
-	// 	activeBook.value = book; // Triggers all reactive subscribers atomically
-	// });
-	// rendition.on("relocated", (loc) => {
-	// 	console.log("xxxx");
-	// 	detector.fire();
-	// });
+	await afterBookDisplayed(ctx, book);
 }
 
 await init();

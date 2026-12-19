@@ -1,4 +1,5 @@
 import { createApp, reactive } from "@vue/petite-vue";
+import { Location } from "@/app/common/location.js";
 import { readerStore } from "@/app/state/reader-store.js";
 
 export const State = {
@@ -6,26 +7,7 @@ export const State = {
 	anchorFlag: false, // 标记：是否可以开始判断锚点位置以定位
 };
 
-export async function mountTOC(ctx, tocEl, deps) {
-	const scope = await tocSidebarScope(ctx, deps);
-	const tocSideBar = createApp(scope);
-	tocSideBar.mount(tocEl);
-
-	ctx.onDispose(() => {
-		tocSideBar.unmount();
-	});
-
-	return { tocSideBar };
-}
-
-function collectToc(toc) {
-	if (!toc) return [];
-	if (Array.isArray(toc)) return toc;
-	if (Array.isArray(toc.toc)) return toc.toc;
-	return [];
-}
-
-async function tocSidebarScope(ctx, { book }) {
+export async function createTOCScope(ctx, { book }) {
 	const state = reactive({
 		isTOCOpen: true,
 
@@ -51,11 +33,8 @@ async function tocSidebarScope(ctx, { book }) {
 		state.expandedMap[key] = !state.expandedMap[key];
 	};
 
-	const handleSelectChapter = (item) => {
-		if (item.href) {
-			const href = item.href;
-			displayChapter(book, href);
-		}
+	const handleSelectChapter = async (item) => {
+		await displayChapter(book, item);
 	};
 
 	// Recursive component factory for Petite-Vue sub-scopes
@@ -94,9 +73,22 @@ async function tocSidebarScope(ctx, { book }) {
 	};
 }
 
-function displayChapter(book, tocHref) {
-	const href = tocHref;
-	book.rendition.display(href).then(() => {
-		State.anchorFlag = false;
-	});
+function collectToc(toc) {
+	if (!toc) return [];
+	if (Array.isArray(toc)) return toc;
+	if (Array.isArray(toc.toc)) return toc.toc;
+	return [];
+}
+
+async function displayChapter(book, tocItem) {
+	const tocHref = tocItem.bind;
+
+	// 跳转到上一次阅读的 chapter
+	const loc = Location.getCurrentLocation(tocHref, localStorage);
+
+	const target = Location.normalizeLocation(tocHref, loc);
+
+	await book.rendition.display(target);
+
+	State.anchorFlag = false;
 }

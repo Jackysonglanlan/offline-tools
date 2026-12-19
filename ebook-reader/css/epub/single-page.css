@@ -3,6 +3,205 @@ html {
 	margin: auto;
 }
 
+/* ------------ */
+/* ------------ */
+/*
+ * 代码作色:
+ * 使用 chrome 的 markdown viewer(https://chromewebstore.google.com/detail/markdown-viewer) 渲染 md 文档后使用
+ */
+/*
+.token.cdata,
+.token.comment,
+.token.doctype,
+.token.prolog {
+  color: #8292a2; !important;
+}
+
+.token.punctuation {
+  color: #f8f8f2; !important;
+}
+
+.token.namespace {
+  opacity: 0.7; !important;
+}
+
+.token.constant,
+.token.deleted,
+.token.property,
+.token.symbol,
+.token.tag {
+  color: #f92672; !important;
+}
+
+.token.boolean,
+.token.number {
+  color: #ae81ff; !important;
+}
+
+.token.attr-name,
+.token.builtin,
+.token.char,
+.token.inserted,
+.token.selector,
+.token.string {
+  color: #a6e22e; !important;
+}
+
+.language-css .token.string,
+.style .token.string,
+.token.entity,
+.token.operator,
+.token.url,
+.token.variable {
+  color: #f8f8f2; !important;
+}
+
+.token.atrule,
+.token.attr-value,
+.token.class-name,
+.token.function {
+  color: #e6db74; !important;
+}
+
+.token.keyword {
+  color: #66d9ef; !important;
+}
+
+.token.important,
+.token.regex {
+  color: #fd971f; !important;
+}
+
+.token.bold,
+.token.important {
+  font-weight: 700; !important;
+}
+
+.token.italic {
+  font-style: italic; !important;
+}
+
+.token.entity {
+  cursor: help; !important;
+}
+*/
+
+/* ------------ */
+/* jacky style */
+/* ------------ */
+body {
+	color: #aaa;
+	background-color: #1a1818;
+	font-family:
+		-apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif,
+		"Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+	font-size: 1.1rem;
+	font-weight: 400;
+	text-shadow: rgba(33, 37, 44, 0.7) 0 0.0625rem;
+	line-height: 1.5;
+	word-wrap: break-word;
+}
+
+p {
+	line-height: 1.3em;
+}
+
+/*
+.img_parent{
+  display: grid;
+  justify-items: center;
+}
+ */
+
 img {
-	background-color: silver;
+	background: silver;
+	margin: 1em 1em 0.5em 1em;
+}
+
+h1 {
+	border-bottom: #ccc solid 2px;
+}
+h2,
+h3 {
+	border-bottom: #ccc solid 1px;
+}
+
+li ul {
+	padding: 10px;
+}
+
+code {
+	background-color: #3a3a3a;
+	font-size: 0.9em !important;
+	border-radius: 3px;
+	padding: 0.1em 0.4em;
+	font-family: "Hack", monospace;
+}
+pre {
+	font-family: "Hack", monospace;
+	font-size: 0.9em !important;
+	white-space: pre-wrap;
+	padding: 10px;
+	margin: 10px 0 25px 10px;
+	background: #002b36 !important;
+	border-radius: 5px;
+}
+pre code {
+	background: unset;
+	padding: unset;
+	border-radius: unset;
+}
+
+a {
+	text-decoration: underline;
+	margin: 0;
+	padding: 0;
+}
+
+div[data-type="tip"],
+div[data-type="note"],
+div[data-type="warning"] {
+	margin: 30px;
+	padding: 10px 8px 10px;
+	border: #bebebe solid 1px;
+}
+div[data-type="warning"] {
+	border: #bc8f8f solid 1px;
+}
+div[data-type="footnotes"] {
+	border-top: #ccc solid 2px;
+}
+
+em,
+i,
+b {
+	color: #ec7211;
+}
+
+table {
+	width: 100%;
+	text-align: center;
+}
+tr:nth-child(2n) {
+	background-color: #303030;
+}
+caption {
+	text-align: center;
+	margin: 0;
+}
+
+blockquote,
+blockquote p,
+blockquote p em,
+blockquote p i,
+blockquote p b {
+	background-color: indigo;
+	padding: 5px;
+	color: blueviolet !important;
+}
+
+figcaption a em,
+figcaption a i,
+figcaption a b {
+	color: inherit; /* 取消链接中的着重色 */
 }
