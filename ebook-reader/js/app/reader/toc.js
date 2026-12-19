@@ -1,4 +1,5 @@
 import { createApp, reactive } from "@vue/petite-vue";
+import { Location } from "@/app/common/location.js";
 import { readerStore } from "@/app/state/reader-store.js";
 
 export const State = {
@@ -51,10 +52,10 @@ async function tocSidebarScope(ctx, { book }) {
 		state.expandedMap[key] = !state.expandedMap[key];
 	};
 
-	const handleSelectChapter = (item) => {
+	const handleSelectChapter = async (item) => {
 		if (item.href) {
 			const href = item.href;
-			displayChapter(book, href);
+			await displayChapter(book, href);
 		}
 	};
 
@@ -94,9 +95,58 @@ async function tocSidebarScope(ctx, { book }) {
 	};
 }
 
-function displayChapter(book, tocHref) {
-	const href = tocHref;
-	book.rendition.display(href).then(() => {
-		State.anchorFlag = false;
-	});
+async function displayChapter(book, tocHref) {
+	// 跳转到上一次阅读的 chapter
+	const loc = Location.getCurrentLocation(tocHref, localStorage);
+
+	if (loc) {
+		await restoreLocationExact(book.rendition, { cfi: loc, href: tocHref });
+	} else {
+		await book.rendition.display(tocHref);
+	}
+
+	State.anchorFlag = false;
+}
+
+async function restoreLocationExact(rendition, saved) {
+	if (!rendition || !saved) return;
+
+	// 去除 [p11] 这种非标准格式，epub.js 不支持，会导致直接跳回第一页
+	const strippedCfi = saved.cfi ? saved.cfi.replace(/\[[^\]]+\]/g, "") : null;
+	const target = strippedCfi || saved.href;
+
+	if (target) {
+		await rendition.display(target);
+	}
+
+	// Let chapter mount & typography/height sync finish before fine-tuning
+	await new Promise((r) =>
+		requestAnimationFrame(() => requestAnimationFrame(r)),
+	);
+
+	const container = rendition.viewport?.container;
+	const scroller = container?.querySelector(".views-container") || container;
+	const view =
+		(saved.index != null &&
+			container?.querySelector(`[data-index="${saved.index}"]`)) ||
+		container?.querySelector(".view-container");
+
+	if (!scroller || !view || typeof saved.chapterRatio !== "number") return;
+
+	const viewTopInScroller =
+		view.getBoundingClientRect().top -
+		scroller.getBoundingClientRect().top +
+		scroller.scrollTop;
+	const viewHeight = view.getBoundingClientRect().height;
+
+	console.log(viewHeight);
+
+	if (viewHeight > 0) {
+		const desiredTop = viewTopInScroller + viewHeight * saved.chapterRatio;
+		const maxScroll = Math.max(
+			0,
+			scroller.scrollHeight - scroller.clientHeight,
+		);
+		scroller.scrollTop = Math.min(maxScroll, Math.max(0, desiredTop));
+	}
 }

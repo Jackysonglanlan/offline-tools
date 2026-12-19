@@ -1,4 +1,3 @@
-import Location from "@/app/common/location.js";
 import UIUtils from "@/app/reader/ui-mutators/utils.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook, readerStore } from "@/app/state/reader-store.js";
@@ -18,10 +17,25 @@ async function initRender(book) {
 
 	initSetPageStyle(doc);
 
-	await syncScrolledChapterHeights(book.rendition);
+	const rendition = book.rendition;
+	await syncScrolledChapterHeights(rendition);
 }
 
-function measureChapterContentHeight(doc, iframe, view) {
+// 当调整了 font-size/line-height 之类的 style 以后，整个 doc 的高度会发生变化
+// 这时需要重新计算 viewport 高度，否则会导致最底下的内容被遮挡或产生留白
+
+function measureHeight(padPx = 2) {
+	return (view) => {
+		const iframe = view.querySelector("iframe");
+		const doc = iframe?.contentDocument;
+		if (!iframe || !doc?.documentElement || !doc?.body) return null;
+
+		const docHeight = measureElementsHeight(doc, iframe, view);
+		return { view, iframe, docHeight: docHeight + padPx };
+	};
+}
+
+function measureElementsHeight(doc, iframe, view) {
 	const html = doc?.documentElement;
 	const body = doc?.body;
 	if (!html || !body) return 0;
@@ -72,8 +86,15 @@ function measureChapterContentHeight(doc, iframe, view) {
 	return Math.max(baseline, htmlScrollH);
 }
 
-// 当调整了 font-size/line-height 之类的 style 以后，整个 doc 的高度会发生变化
-// 这时需要重新计算 viewport 高度，否则会导致最底下的内容被遮挡或产生留白
+// item: { view, iframe, docHeight }
+function applyHeight(item) {
+	if (!item || item.docHeight <= 0) return;
+
+	const px = `${item.docHeight}px`;
+	item.iframe.style.height = px;
+	item.view.style.height = px;
+}
+
 async function syncScrolledChapterHeights(
 	rendition,
 	{ preserveScroll = true, padPx = 2 } = {},
@@ -87,22 +108,7 @@ async function syncScrolledChapterHeights(
 	const prevScrollHeight = scroller?.scrollHeight ?? 0;
 
 	const measureAndApply = () => {
-		Array.from(views)
-			.map((view) => {
-				const iframe = view.querySelector("iframe");
-				const doc = iframe?.contentDocument;
-				if (!iframe || !doc?.documentElement || !doc?.body) return null;
-
-				const docHeight = measureChapterContentHeight(doc, iframe, view);
-				return { view, iframe, docHeight: docHeight + padPx };
-			})
-			.forEach((item) => {
-				if (!item || item.docHeight <= 0) return;
-
-				const px = `${item.docHeight}px`;
-				item.iframe.style.height = px;
-				item.view.style.height = px;
-			});
+		Array.from(views).map(measureHeight(padPx)).forEach(applyHeight);
 	};
 
 	// Pass 1: flush after current style changes
@@ -111,15 +117,13 @@ async function syncScrolledChapterHeights(
 	);
 	measureAndApply();
 
-	rendition.updateLayout({});
-
 	// Pass 2: re-measure after web fonts settle
-	const firstDoc = views[0]?.querySelector("iframe")?.contentDocument;
-	if (firstDoc?.fonts?.ready) {
-		await firstDoc.fonts.ready;
-		await new Promise((r) => requestAnimationFrame(r));
-		measureAndApply();
-	}
+	// const firstDoc = views[0]?.querySelector("iframe")?.contentDocument;
+	// if (firstDoc?.fonts?.ready) {
+	// 	await firstDoc.fonts.ready;
+	// 	await new Promise((r) => requestAnimationFrame(r));
+	// 	measureAndApply();
+	// }
 
 	if (preserveScroll && scroller && prevScrollHeight > 0) {
 		const ratio = prevScrollTop / prevScrollHeight;
@@ -129,6 +133,19 @@ async function syncScrolledChapterHeights(
 			Math.round(ratio * scroller.scrollHeight),
 		);
 	}
+}
+
+function injectStyleInHead(doc) {
+	let styleEl = doc.getElementById("body-override");
+	if (!styleEl) {
+		styleEl = doc.createElement("style");
+		styleEl.id = "body-override";
+		doc.head.appendChild(styleEl);
+	}
+	styleEl.textContent = `
+	  body {
+	  }
+	`;
 }
 
 function initSetPageStyle(doc) {
@@ -143,43 +160,18 @@ function initSetPageStyle(doc) {
 		body.style.removeProperty("padding");
 	}
 
-	if (body.style.getPropertyValue("background-color")) {
-		const bgColor = localStorage.getItem("bg-color") || "#1f1f1f"; // background-color, dark theme
-		body.style.setProperty("background-color", bgColor, "important");
-	}
-
 	UIUtils.setMargins(readerStore.margin);
 
-	const fontColor = localStorage.getItem("font-color") || "#8b8b8b"; // font-color, dark theme
-	UIUtils.setColor(fontColor, "font");
-
-	// let styleEl = doc.getElementById("body-override");
-	// if (!styleEl) {
-	//  styleEl = doc.createElement("style");
-	//  styleEl.id = "body-override";
-	//  doc.head.appendChild(styleEl);
-	// }
-	// styleEl.textContent = `
-	//   body {
-	//     padding: 0 !important;
-	//   }
-	// `;
-
-	// inject single page css to the ebook page
+	// inject css to the ebook page
 	const indexNum = window.location.href.lastIndexOf("/");
 	const pageUri = window.location.href.substring(0, indexNum);
 	doc.head.appendChild(utils.createLink(`${pageUri}/css/epub/single-page.css`));
 	doc.head.appendChild(utils.createLink(`${pageUri}/css/epub/common.css`));
 
-	// 监听进度变化，记录进度信息 TODO: 无效
-	// iframe.contentWindow.onscroll = () => {
-	// 	Location.recordCurrentLocation(book, false);
-	// };
-
 	// 滚动到上次阅读的地方
-	const lastReadPosY = Location.getCurrentLocation().posY;
-	if (lastReadPosY !== 0) {
-		utils.setYScroll(lastReadPosY);
-	}
+	// const lastReadPosY = Location.getCurrentLocation().posY;
+	// if (lastReadPosY !== 0) {
+	// 	utils.setYScroll(lastReadPosY);
+	// }
 	UIUtils.resetStyle();
 }

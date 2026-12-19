@@ -20,22 +20,6 @@ UIUtils.setMargins = (margin) => {
 	body.style.setProperty("margin", `${margin}%`, "important");
 };
 
-// TODO: refactory to reactive
-UIUtils.setColor = (color, type) => {
-	if (type === "background") {
-		$$("body").style.backgroundColor = color;
-		// $$(
-		// 	".color-list.background .color-item.custom-color-item",
-		// ).style.backgroundColor = color;
-		localStorage.setItem("bg-color", color);
-	}
-	if (type === "font") {
-		// $$(".color-list.font .color-item.custom-color-item").style.backgroundColor =
-		// 	color;
-		localStorage.setItem("font-color", color);
-	}
-};
-
 UIUtils.resetStyle = () => {
 	const defaultSettings = getDefaultSettings();
 	UIUtils.setStyle({
@@ -71,7 +55,7 @@ UIUtils.setStyle = ({ lineHeight, letterSpacing, wordSpacing, fontSize }) => {
       line-height: ${lineHeight}em !important;
       letter-spacing: ${letterSpacing} !important;
       word-spacing: ${wordSpacing} !important;
-      color: ${localStorage.getItem("font-color")} !important;
+      color: #8b8b8b !important;
     },
     img {
       max-width: 100% !important;

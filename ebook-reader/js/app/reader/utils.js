@@ -48,7 +48,8 @@ utils.pageYScrollTo = (targetId) => {
 
 // 获取垂直滚动模式下滚动条距顶部的距离
 utils.getYScroll = () => {
-	return utils.ebookDoc().getElementsByTagName("body")[0].scrollTop;
+	console.log(utils.ebookDoc().getElementsByTagName("html")[0]);
+	return utils.ebookDoc().getElementsByTagName("html")[0].scrollTop;
 };
 
 // 设置垂直滚动模式下滚动条距顶部的距离

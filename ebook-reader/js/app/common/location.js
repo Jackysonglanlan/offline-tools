@@ -1,45 +1,65 @@
-import utils from "@/app/reader/utils.js";
-
 // 记录书籍的阅读进度信息
 
 // 分隔符
 const separator = ",";
 
-const Location = {
-	recordCurrentLocation: (book) => {
+function geneKey(bookKey) {
+	return `currentLocationCfi${bookKey}`;
+}
+
+function saveLocAsJson(loc, jsonStr) {
+	const json = JSON.parse(jsonStr);
+	json[loc.end.href] = loc.start.cfi;
+	return JSON.stringify(json);
+}
+
+function findByKey(localStorage, key) {
+	for (let i = 0; i < localStorage.length; i++) {
+		const sKey = localStorage.key(i);
+		if (sKey === geneKey(key)) {
+			return localStorage.getItem(sKey);
+		}
+	}
+	return null;
+}
+
+export const Location = {
+	recordCurrentLocation: (loc, localStorage) => {
 		const bookKey = localStorage.getItem("reading");
-		const currentCfi = book.getCurrentLocationCfi();
-		const currentY = utils.getYScroll();
-		const current = currentCfi + separator + currentY;
-		localStorage.setItem(`currentLocationCfi${bookKey}`, current);
+		const locJson = findByKey(localStorage, bookKey) ?? "{}";
+		const json = saveLocAsJson(loc, locJson);
+		localStorage.setItem(geneKey(bookKey), json);
 	},
 
-	getCurrentLocation: () => {
-		const bookKey = localStorage.getItem("reading");
+	getCurrentLocation: (chapterKey, localStorage) => {
+		const bookKey = localStorage.getItem("reading", localStorage);
 
-		for (let i = 0; i < localStorage.length; i++) {
-			if (localStorage.key(i) === `currentLocationCfi${bookKey}`) {
-				const loc = localStorage.getItem(localStorage.key(i)).split(separator);
+		const jsonStr = findByKey(localStorage, bookKey) ?? "{}";
+		const locations = JSON.parse(jsonStr);
 
-				return {
-					cfi: loc[0],
-					posY: loc[1],
-				};
-			}
-		}
+		return locations[chapterKey];
 
-		return {};
+		// for (let i = 0; i < localStorage.length; i++) {
+		// 	const sKey = localStorage.key(i);
+		// 	if (sKey === key(bookKey)) {
+		// 		const loc = localStorage.getItem(sKey); //.split(separator);
+		// 		return {
+		// 			cfi: loc,
+		// 			posY: 0,
+		// 		};
+		// 	}
+		// }
+		//
+		// return {};
 	},
 
 	// 清除特定书籍的进度信息
 	clear: (bookKey) => {
 		for (let i = 0; i < localStorage.length; i++) {
-			if (localStorage.key(i) === `currentLocationCfi${bookKey}`) {
+			if (localStorage.key(i) === key(bookKey)) {
 				localStorage.removeItem(localStorage.key(i));
 				break;
 			}
 		}
 	},
 };
-
-export default Location;

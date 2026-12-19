@@ -1,6 +1,6 @@
 import { createApp, reactive } from "@vue/petite-vue";
 import bookDB from "@/app/common/bookDB.js";
-import Location from "@/app/common/location.js";
+import { Location } from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
 import { createAddBookApp } from "@/app/index/add-book.js";
 import { createBookListScope } from "@/app/index/book-list.js";

@@ -1,10 +1,11 @@
-import Location from "@/app/common/location.js";
+import { Location } from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
 import Pagination from "@/app/reader/pagination.js";
 import { mountTOC } from "@/app/reader/toc.js";
 import Toolbar from "@/app/reader/toolbar/index.js";
 import utils from "@/app/reader/utils.js";
 import { activeBook, openBook, readerStore } from "@/app/state/reader-store.js";
+import { Debouncer } from "@/app/utils/debouncer.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
 
@@ -168,6 +169,13 @@ function createBodySizeDetector(
 	return { watch, cancel, dispose };
 }
 
+function extractLocationKey(loc) {
+	const startCfi = loc?.start?.cfi ?? "";
+	const endCfi = loc?.end?.cfi ?? "";
+	const href = loc?.start?.href ?? loc?.href ?? "";
+	return `${href}|${startCfi}|${endCfi}`;
+}
+
 async function renderBook(ctx, book) {
 	// inject ebook 内容到指定位置
 	const rendition = book.renderTo("epub-page", {
@@ -184,17 +192,19 @@ async function renderBook(ctx, book) {
 		{ quietMs: 20, oncePerDoc: true },
 	);
 
-	rendition.on("rendered", (loc) => {
+	rendition.on("rendered", (_) => {
 		detector.watch(utils.ebookDoc());
 	});
 
-	// 跳转到上一次阅读的 chapter
-	if (Location.getCurrentLocation() != null) {
-		const pos = Location.getCurrentLocation();
-		await rendition.display(pos.cfi);
-	} else {
-		await rendition.display();
-	}
+	const debouncer = Debouncer((loc) => {
+		console.log(loc);
+		Location.recordCurrentLocation(loc, localStorage);
+	});
+
+	// 监听进度变化，记录进度信息
+	rendition.on("relocated", debouncer.fire);
+
+	await rendition.display();
 
 	return rendition;
 }
