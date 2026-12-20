@@ -159,20 +159,33 @@
 
   <script type="text/javascript" src="js/vendor/epub/jszip.min.js"></script>
   <script type="text/javascript" src="js/vendor/epub/epub.min.js"></script>
+  <script type="text/javascript" src="js/vendor/sanctuary@3.1.0.js"></script>
 
   <!-- /// app /// -->
 
   <!--
-    pretite-vue: https://github.com/vuejs/petite-vue
     WARNING: 当 petite-vue 要使用 reactive 时，必须使用 petite-vue 自带的 reactive，不能用 vue/reactivity，防止版本不匹配问题导致出问题
       即: import { createApp, reactive } from "@vue/petite-vue";
       不能用: import { reactive } from "@vue/reactivity";
    -->
-  <!-- must appear BEFORE any <script type="module"> -->
+  <!--
+    WARN: importmap must appear BEFORE any <script type="module">
+
+    Docs:
+      pretite-vue: https://github.com/vuejs/petite-vue
+      immer: https://immerjs.github.io/immer/
+      sanctuary: https://github.com/sanctuary-js/sanctuary
+
+    Tips:
+      下面的 imports "immer"/"sanctuary" 模拟 node 的 ESM import，让 browser 使用的 js 文件可以像在
+      node 中一样直接通过名字引用到
+   -->
   <script type="importmap">
     {
       "imports": {
         "@/": "./js/",
+        "immer": "./js/vendor/immer@11.2.15.production.mjs.js",
+        "sanctuary": "./js/vendor/sanctuary-esm.js",
         "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js",
         "@vue/petite-vue": "./js/vendor/vue/petite-vue.es.js"
       }

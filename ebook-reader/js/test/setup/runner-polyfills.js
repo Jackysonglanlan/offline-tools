@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
  * Install inside a test / beforeEach and call restore() in afterEach.
  */
 export function installBrowserPolyfills({
+	globalVars = {},
 	frameMs = 16,
 	document: customDocument = null,
 	resizeObserverImpl = null,
@@ -184,6 +185,11 @@ export function installBrowserPolyfills({
 	setGlobal("cancelAnimationFrame", cancelAnimationFrame);
 	setGlobal("ResizeObserver", RO);
 	setGlobal("MutationObserver", MO);
+	setGlobal("self", globalThis);
+
+	Object.entries(globalVars).forEach(([k, v]) => {
+		setGlobal(k, v);
+	});
 
 	return {
 		doc,

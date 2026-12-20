@@ -1,0 +1,16 @@
+{
+  "name": "ebook-reader",
+  "version": "1.0.0",
+  "description": "",
+  "license": "MIT",
+  "author": "jackysong <jackysonglanlan@gmail.com>",
+  "type": "module",
+  "main": "",
+  "scripts": {
+    "test": "test/dev.sh test"
+  },
+  "dependencies": {
+    "immer": "11.2.15",
+    "sanctuary": "3.1.0"
+  }
+}

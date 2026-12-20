@@ -50,7 +50,7 @@ UIUtils.setStyle = ({ lineHeight, letterSpacing, wordSpacing, fontSize }) => {
 		ebookDoc.head.appendChild(docStyle);
 	}
 	const cssText = `
-    h1, h2, h3, h4, h5, h6, a, article, cite, code, div, li, p, pre, span, table {
+    h1, h2, h3, h4, h5, h6, a, article, cite, div, li, p, pre, span, table {
       font-size: ${fontSize}px !important;
       line-height: ${lineHeight}em !important;
       letter-spacing: ${letterSpacing} !important;

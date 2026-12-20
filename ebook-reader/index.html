@@ -92,12 +92,15 @@
 
   <script type="text/javascript" src="js/vendor/epub/jszip.min.js"></script>
   <script type="text/javascript" src="js/vendor/epub/epub.min.js"></script>
+  <script type="text/javascript" src="js/vendor/sanctuary@3.1.0.js"></script>
 
   <!-- must appear BEFORE any <script type="module"> -->
   <script type="importmap">
     {
       "imports": {
         "@/": "./js/",
+        "immer": "./js/vendor/immer@11.2.15.production.mjs.js",
+        "sanctuary": "./js/vendor/sanctuary-esm.js",
         "@vue/reactivity": "./js/vendor/vue/reactivity.esm-browser.prod.js",
         "@vue/petite-vue": "./js/vendor/vue/petite-vue.es.js"
       }

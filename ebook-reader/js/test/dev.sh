@@ -31,8 +31,8 @@ trap "echo 'error: Script failed: see failed command above'" ERR
 ###### global ######
 ####################
 
-#BASH_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
-BASH_DIR="${BASH_SOURCE%/*}"
+BASH_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &> /dev/null && pwd)
+# BASH_DIR="${BASH_SOURCE%/*}"
 if [[ ! -d "$BASH_DIR" ]]; then BASH_DIR="$PWD"; fi
 
 . "$DEVOPS_ROOT/scripts/libs/m-formatter.sh"
@@ -56,7 +56,7 @@ use_red_green_echo "ebook-reader dev"
 # $1: test_file, string, path to *.test.mjs file
 test() {
   local test_file="${1:?\$1 missing: test_file}"
-  node --import "./$BASH_DIR/setup/preload.mjs" --test "$test_file"
+  node --import "$BASH_DIR/setup/preload.js" --test "$test_file"
 }
 
 ################

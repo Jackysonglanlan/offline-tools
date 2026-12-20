@@ -189,8 +189,8 @@ async function displayBook(ctx, book) {
 
 	// WARNING: 一定要先读取 lastTime，再注册 "relocated"，以免 lastTime 被覆盖(relocated 在 chapter 渲染时也会回调)
 	const loc = Location.getCurrentLocation("lastTime", localStorage);
-	const target = Location.normalizeLocation(null, loc);
-	await rendition.display(target);
+	const target = Location.normalizeLocation("", loc);
+	await rendition.display(target === "" ? undefined : target); // undefined 会跳到第一页，而 "" 会出错
 
 	const debouncer = Debouncer((loc) => {
 		// 监听进度变化，记录进度信息

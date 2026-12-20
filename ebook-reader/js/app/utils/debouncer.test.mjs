@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import Debouncer from "@/app/utils/debouncer.js";
 
 describe("Debouncer", () => {
-	it("reduce invocation to one", async (t) => {
+	it("reduce invocation to the last one fire call", async (t) => {
 		const run = new Promise((resolve, reject) => {
 			let count = 0;
 			const debouncer = Debouncer((i) => {
-				assert.strictEqual(i, 0);
+				assert.strictEqual(i, 0); // last fire call's arg
 				count++;
 				resolve(count);
 			});
