@@ -16,9 +16,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const projectRoot = path.resolve(
 	path.dirname(fileURLToPath(import.meta.url)),
-	"../..",
+	"../../..",
 );
-const jsRoot = path.join(projectRoot, "."); // set to "js/"
+const jsRoot = path.join(projectRoot, "js"); // set to root dir
+
+console.log(jsRoot);
 
 // Mirror exact bare-specifier entries from your HTML <script type="importmap">
 const EXACT_IMPORTS = {

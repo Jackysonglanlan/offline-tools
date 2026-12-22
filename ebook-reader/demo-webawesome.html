@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en" class="wa-dark wa-palette-default wa-brand-blue">
+
+
+<head>
+  <meta charset="UTF-8">
+  <title>Jacky's Reader</title>
+  <link rel="shortcut icon" sizes="96x96" href="favicon.png" />
+  <link rel="stylesheet" href="./ui-component/styles/webawesome.css" />
+  <style>
+    html.wa-dark {
+        color-scheme: dark;
+      }
+    </style>
+  <script type="module">
+    import { setBasePath } from "./ui-component/webawesome.js";
+
+    setBasePath(".."); // 动态装载 component js 时，在 file:// 访问路径下需要这样才能正确定位，否则会因为路径不对报错
+  </script>
+  <script type="module" src="./ui-component/webawesome.loader.js"></script>
+
+</head>
+
+<body style="display: flex;gap: 20px;justify-content: center;flex-wrap: wrap;">
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/wa-button">https://webawesome.com/docs/components/wa-button/</a>
+    </div>
+    <div class="wa-cluster wa-gap-2xs">
+      <wa-button variant="neutral">Neutral</wa-button>
+      <wa-button variant="brand">Brand</wa-button>
+      <wa-button variant="success">Success</wa-button>
+      <wa-button variant="warning">Warning</wa-button>
+      <wa-button variant="danger">Danger</wa-button>
+    </div>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/animation">https://webawesome.com/docs/components/animation/</a>
+    </div>
+    <div class="animation-overview">
+      <wa-animation name="bounce" duration="2000" play>
+        <div class="box"></div>
+      </wa-animation>
+      <wa-animation name="jello" duration="2000" play>
+        <div class="box"></div>
+      </wa-animation>
+      <wa-animation name="heartBeat" duration="2000" play>
+        <div class="box"></div>
+      </wa-animation>
+      <wa-animation name="flip" duration="2000" play>
+        <div class="box"></div>
+      </wa-animation>
+    </div>
+
+    <style>
+    .animation-overview .box {
+      display: inline-block;
+      width: 100px;
+      height: 100px;
+      background-color: var(--wa-color-brand-fill-loud);
+      margin: 1.5rem;
+    }
+    </style>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/color-picker">https://webawesome.com/docs/components/color-picker/</a>
+    </div>
+    <div class="wa-cluster wa-align-items-baseline">
+      <wa-color-picker placement="top-start" label="Select a color"></wa-color-picker>
+      <wa-color-picker placement="bottom-end" label="Select a color"></wa-color-picker>
+      <wa-color-picker placement="right" label="Select a color"></wa-color-picker>
+      <wa-color-picker placement="left" label="Select a color"></wa-color-picker>
+    </div>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/tree">https://webawesome.com/docs/components/tree/</a>
+    </div>
+    <wa-tree style="--indent-guide-width: 1px;">
+      <wa-tree-item expanded>
+        Deciduous
+        <wa-tree-item>Birch</wa-tree-item>
+        <wa-tree-item expanded>
+          Maple
+          <wa-tree-item>Field maple</wa-tree-item>
+          <wa-tree-item>Red maple</wa-tree-item>
+          <wa-tree-item>Sugar maple</wa-tree-item>
+        </wa-tree-item>
+        <wa-tree-item>Oak</wa-tree-item>
+        <wa-tree-item>Walnut</wa-tree-item>
+      </wa-tree-item>
+
+      <wa-tree-item>
+        Coniferous
+        <wa-tree-item>Cedar</wa-tree-item>
+        <wa-tree-item>
+          Pine
+          <wa-tree-item>Eastern white pine</wa-tree-item>
+          <wa-tree-item>Ponderosa pine</wa-tree-item>
+          <wa-tree-item>Scots pine</wa-tree-item>
+        </wa-tree-item>
+        <wa-tree-item>Spruce</wa-tree-item>
+        <wa-tree-item>Fir</wa-tree-item>
+      </wa-tree-item>
+
+      <wa-tree-item>
+        Tropical
+        <wa-tree-item>Banyan</wa-tree-item>
+        <wa-tree-item>Coconut palm</wa-tree-item>
+        <wa-tree-item>Mahogany</wa-tree-item>
+        <wa-tree-item>Teak</wa-tree-item>
+      </wa-tree-item>
+    </wa-tree>
+  </wa-card>
+
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/toast-item">https://webawesome.com/docs/components/toast-item/</a>
+    </div>
+    <div class="wa-stack">
+      <wa-toast-item variant="neutral" duration="0">
+        <wa-icon slot="icon" name="gear"></wa-icon>
+        Neutral variant (default)
+      </wa-toast-item>
+
+      <wa-toast-item variant="brand" duration="0">
+        <wa-icon slot="icon" name="circle-info"></wa-icon>
+        Brand variant
+      </wa-toast-item>
+
+      <wa-toast-item variant="success" duration="0">
+        <wa-icon slot="icon" name="check"></wa-icon>
+        Success variant
+      </wa-toast-item>
+
+      <wa-toast-item variant="warning" duration="0">
+        <wa-icon slot="icon" name="circle-exclamation"></wa-icon>
+        Warning variant
+      </wa-toast-item>
+
+      <wa-toast-item variant="danger" duration="0">
+        <wa-icon slot="icon" name="triangle-exclamation"></wa-icon>
+        Danger variant
+      </wa-toast-item>
+    </div>
+  </wa-card>
+
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/tab-group">https://webawesome.com/docs/components/tab-group/</a>
+    </div>
+
+    <wa-tab-group placement="start">
+      <wa-tab panel="general">General</wa-tab>
+      <wa-tab panel="custom">Custom</wa-tab>
+      <wa-tab panel="advanced">Advanced</wa-tab>
+      <wa-tab panel="disabled" disabled>Disabled</wa-tab>
+
+      <wa-tab-panel name="general" active>This is the general tab panel.</wa-tab-panel>
+      <wa-tab-panel name="custom">This is the custom tab panel.</wa-tab-panel>
+      <wa-tab-panel name="advanced">This is the advanced tab panel.</wa-tab-panel>
+      <wa-tab-panel name="disabled">This is a disabled tab panel.</wa-tab-panel>
+    </wa-tab-group>
+
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/drawer">https://webawesome.com/docs/components/drawer/</a>
+    </div>
+    <wa-drawer label="Drawer" light-dismiss class="drawer-light-dismiss">
+      This drawer will close when you click on the overlay.
+      <wa-button slot="footer" variant="brand" data-drawer="close">Close</wa-button>
+    </wa-drawer>
+
+    <wa-button appearance="filled">Open Drawer</wa-button>
+
+    <script>
+    const drawer = document.querySelector('.drawer-light-dismiss');
+    const openButton = drawer.nextElementSibling;
+
+    openButton.addEventListener('click', () => (drawer.open = true));
+    </script>
+  </wa-card>
+
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/ambiance">https://webawesome.com/docs/components/ambiance/</a>
+    </div>
+
+    <div class="ambiance-grid wa-grid">
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1499002238440-d264edd596ec?auto=format&fit=crop&w=400&h=400&q=80" alt="Rows of purple lavender under an orange sunset" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Lavender</span>
+          <span class="ambiance-grid-meta">Fields at dusk</span>
+        </div>
+      </wa-ambiance>
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1544648720-132573cb590d?auto=format&fit=crop&w=400&h=400&q=80" alt="An owl with bright orange eyes and striped brown feathers" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Owl</span>
+          <span class="ambiance-grid-meta">Night watch</span>
+        </div>
+      </wa-ambiance>
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1590872000386-4348c6393115?auto=format&fit=crop&w=600&q=80" alt="An orange poppy against a blue sky" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Poppy</span>
+          <span class="ambiance-grid-meta">Summer bloom</span>
+        </div>
+      </wa-ambiance>
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1563601841845-74a0a8ab7c8a?auto=format&fit=crop&w=600&q=80" alt="A white daisy against a magenta background" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Daisy</span>
+          <span class="ambiance-grid-meta">Single stem</span>
+        </div>
+      </wa-ambiance>
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=400&h=400&q=80" alt="A starry sky over snowy mountains" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Mountains</span>
+          <span class="ambiance-grid-meta">Clear skies</span>
+        </div>
+      </wa-ambiance>
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?auto=format&fit=crop&w=400&h=400&q=80" alt="Oil bubbles on water over swirls of orange, purple, pink, blue, and yellow" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Bubbles</span>
+          <span class="ambiance-grid-meta">Oil and water</span>
+        </div>
+      </wa-ambiance>
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1501004318641-b39e6451bec6?auto=format&fit=crop&w=400&h=400&q=80" alt="A sprig of green leaves against a white background" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Greenery</span>
+          <span class="ambiance-grid-meta">New leaves</span>
+        </div>
+      </wa-ambiance>
+      <wa-ambiance>
+        <img src="https://images.unsplash.com/photo-1508610048659-a06b669e3321?auto=format&fit=crop&w=400&h=400&q=80" alt="A bunch of roses dyed in rainbow colors" crossorigin="anonymous" />
+        <div class="ambiance-grid-caption">
+          <span class="ambiance-grid-title">Roses</span>
+          <span class="ambiance-grid-meta">Dyed petals</span>
+        </div>
+      </wa-ambiance>
+    </div>
+
+    <style>
+    .ambiance-grid {
+      --min-column-size: 8rem;
+
+      wa-ambiance {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        border: var(--wa-border-width-s) var(--wa-border-style) var(--wa-color-surface-border);
+        border-radius: var(--wa-border-radius-l);
+      }
+
+      img {
+        display: block;
+        inline-size: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+        border-radius: 0;
+      }
+
+      .ambiance-grid-caption {
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        gap: var(--wa-space-3xs);
+        padding: var(--wa-space-s) var(--wa-space-m);
+        background: var(--ambiance-darkest);
+        color: var(--ambiance-on-darkest);
+      }
+
+      .ambiance-grid-title {
+        font-weight: var(--wa-font-weight-semibold);
+      }
+
+      .ambiance-grid-meta {
+        font-size: var(--wa-font-size-s);
+        color: color-mix(in oklab, var(--ambiance-on-darkest) 75%, var(--ambiance-darkest));
+      }
+    }
+    </style>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/split-panel">https://webawesome.com/docs/components/split-panel/</a>
+    </div>
+
+    <wa-split-panel style="--min: 150px; --max: calc(100% - 150px);">
+      <div slot="start" class="split-demo">
+        Start
+      </div>
+      <div slot="end" class="split-demo">
+        End
+      </div>
+    </wa-split-panel>
+
+    <style>
+    .split-demo {
+      height: 200px;
+      background: var(--wa-color-surface-lowered);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    </style>
+
+  </wa-card>
+
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/visual-tests">https://webawesome.com/docs/resources/visual-tests/</a>
+    </div>
+
+    <form class="wa-stack">
+      <wa-input label="Input" placeholder="Placeholder"></wa-input>
+      <wa-select label="Select" value="option-1">
+        <wa-option value="option-1">Option 1</wa-option>
+        <wa-option value="option-2">Option 2</wa-option>
+        <wa-option value="option-3">Option 3</wa-option>
+      </wa-select>
+      <wa-textarea label="Textarea" placeholder="Placeholder"></wa-textarea>
+      <wa-radio-group label="Radio group" name="a" value="1">
+        <wa-radio value="1">Option 1</wa-radio>
+        <wa-radio value="2">Option 2</wa-radio>
+        <wa-radio value="3">Option 3</wa-radio>
+      </wa-radio-group>
+      <wa-checkbox>Checkbox</wa-checkbox>
+      <wa-switch>Switch</wa-switch>
+      <wa-slider label="Range"></wa-slider>
+      <wa-button>Button</wa-button>
+    </form>
+
+  </wa-card>
+
+
+</body>
+
+</html>

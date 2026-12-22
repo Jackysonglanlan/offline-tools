@@ -49,14 +49,20 @@ use_red_green_echo "ebook-reader dev"
 #### public ####
 ################
 
-# E.g:
+# 下载 UI component webawesome
 #
-#   $ test/dev.sh test app/common/location.test.mjs
-#
-# $1: test_file, string, path to *.test.mjs file
-test() {
-  local test_file="${1:?\$1 missing: test_file}"
-  node --import "$BASH_DIR/setup/preload.js" --test "$test_file"
+# 因为 webawesome 有很多文件，对于一个 build-free 项目，因为不能 bundle，所以只能全部保留。
+# 但我又不想把这些文件加入 git，所以有了这个 function。下载一次即可。
+download_assets() {
+  mkdir -p tmp
+  (
+    cd tmp
+    npm pack @awesome.me/webawesome@3.16.0
+    tar -zxf ./awesome.me-webawesome-3.16.0.tgz
+    mv package/dist-cdn ../ui-component
+  )
+  rm -rf ui-component/{skills,translations}
+  rm -rf tmp
 }
 
 ################
