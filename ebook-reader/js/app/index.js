@@ -9,7 +9,7 @@ import { createBookEditModal } from "@/app/ui/modules/book-edit-modal/scope.js";
 
 function _initAddBookBtn(ctx) {
 	const app = createAddBookApp(ctx, {
-		onBookAdded: (book) => bookList.addBook(book),
+		onBookAdded: (book) => bookList.insertBook(book),
 	});
 
 	app.mount("#add-book");
@@ -133,7 +133,7 @@ async function loadAllBooksFromDB(bookDB) {
 			return keyA - keyB;
 		});
 
-		books.forEach(bookList.addBook);
+		books.forEach(bookList.insertBook);
 	} catch (e) {
 		alert("获取书籍信息失败，请尝试刷新页面");
 		console.error(e);

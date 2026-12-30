@@ -1,13 +1,15 @@
 import { createApp } from "@vue/petite-vue";
 import bookDB from "@/app/common/bookDB.js";
+import { extractCoverUrl } from "@/app/index/cover.js";
 
 // epub file as a book object, will be saved to indexedDB
 //
 // content, ArrayBuffer, ePub file binary content
-function _Book(key, name, author, content) {
+function _Book(key, name, author, cover, content) {
 	this.key = key;
 	this.name = name;
 	this.author = author;
+	this.cover = cover;
 	this.content = content;
 }
 
@@ -28,12 +30,14 @@ export function createAddBookApp(ctx, { onBookAdded }) {
 			reader.onload = async (e) => {
 				const epubBook = await window.ePub(e.target.result).opened;
 
+				const cover = await extractCoverUrl(epubBook, { asDataUrl: true });
+
 				const metadata = epubBook.packaging.metadata;
 
 				const key = `${Date.now()}`,
 					name = metadata.get("title") || "Untitled Book",
 					author = metadata.get("creator"),
-					book = new _Book(key, name, author, e.target.result);
+					book = new _Book(key, name, author, cover, e.target.result);
 
 				onBookAdded(book);
 

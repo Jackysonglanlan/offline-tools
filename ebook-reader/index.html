@@ -76,19 +76,15 @@
     </div>
 
     <template id="book-card-template">
-      <div class="book-head" :class="book.bgClass">
-        <div class="cover">
-          <div class="cover-border">
-            <div class="book-title">{{ book.name }}</div>
-          </div>
+      <div class="book-head">
+        <img class="book-cover" :src="book.cover" :alt="book.name" />
+        <div :class="{cover:true, hidden: book.cover.length !== 0}">
+          <div class="book-title">{{ book.name }}</div>
         </div>
-        <div class="mask-content">
+        <div class="mask-content" @click.stop="onOpen(book)">
           <div class="mak-top clear">
             <i class="icon-delete right" title="delete" @click.stop="onDelete(book)"></i>
             <i class="icon-edit right modal-trigger" modal-target="edit-book-info" title="edit title and author" @click.stop="onEdit(book)"></i>
-          </div>
-          <div class="mask-bottom">
-            <button type="button" class="open-book btn-flat" @click.stop="onOpen(book)">OPEN BOOK</button>
           </div>
         </div>
         <div class="mask"></div>
@@ -98,7 +94,6 @@
           <span>Author：</span><span>{{ book.author }}</span>
         </div>
       </div>
-      <div class="book-control"></div>
     </template>
 
   </main>

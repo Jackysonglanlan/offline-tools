@@ -1,16 +1,5 @@
 import { reactive } from "@vue/petite-vue";
 
-// TODO: use book image as background image
-const nextBG = (() => {
-	let number = 0;
-
-	return () => {
-		number += 1;
-		number = number % 5 ? number : 1;
-		return number;
-	};
-})();
-
 export function createBookListScope(
 	ctx,
 	{ onOpenBook, onEditBook, onDeleteBook } = {},
@@ -21,17 +10,17 @@ export function createBookListScope(
 	});
 
 	const normalizeBook = (bookObj) => {
-		const bgName = bookObj.bgClass || `bg-${nextBG() ?? 1}`;
+		// TODO: use book image as background image
 		return {
 			key: bookObj.key,
 			name: bookObj.name ?? "",
 			author: bookObj.author ?? "",
-			bgClass: bgName,
+			cover: bookObj.cover ?? "",
 			raw: bookObj,
 		};
 	};
 
-	const addBook = (bookObj) => {
+	const insertBook = (bookObj) => {
 		state.books.push(normalizeBook(bookObj));
 	};
 
@@ -67,7 +56,7 @@ export function createBookListScope(
 
 	return {
 		state,
-		addBook,
+		insertBook,
 		setBooks,
 		updateBook,
 		removeBook,

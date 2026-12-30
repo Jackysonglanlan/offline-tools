@@ -38,6 +38,20 @@
 
   <wa-card class="card-header">
     <div slot="header">
+      <a href="https://webawesome.com/docs/components/include">https://webawesome.com/docs/components/include/</a>
+    </div>
+    <template id="greeting">
+      <wa-callout variant="brand">
+        <wa-icon slot="icon" name="hand-wave"></wa-icon>
+        Hello from a template!
+      </wa-callout>
+    </template>
+
+    <wa-include src="#greeting"></wa-include>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
       <a href="https://webawesome.com/docs/components/popover">https://webawesome.com/docs/components/popover/</a>
     </div>
     <wa-button appearance="filled" id="popover__max-width">Toggle me</wa-button>
