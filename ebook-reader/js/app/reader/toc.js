@@ -10,50 +10,47 @@ export const State = {
 export async function createTOCScope(ctx, { book }) {
 	const state = reactive({
 		isTOCOpen: true,
-
-		chapters: [],
-		// Track expanded sub-branch keys, default matches `collapse = true` on subitems
-		expandedMap: {},
 	});
 
 	State.bookMarkFlag = true;
 	State.anchorFlag = true;
 
-	state.isTOCOpen = true;
-
-	const getKey = (item) =>
-		item?.id || `${item?.href ?? ""}::${item?.label ?? ""}`;
-
-	const isExpanded = (item) => Boolean(item && state.expandedMap[getKey(item)]);
-
-	const isCollapsed = (parentItem) => !isExpanded(parentItem);
-
-	const toggleSubitems = (item) => {
-		const key = getKey(item);
-		state.expandedMap[key] = !state.expandedMap[key];
-	};
-
 	const handleSelectChapter = async (item) => {
 		await displayChapter(book, item);
 	};
 
-	// Recursive component factory for Petite-Vue sub-scopes
-	function TocBranch(items, isRoot, parentItem) {
-		return {
-			$template: "#toc-branch-template", // $template is a special key on a scope object to reuse the template
-			items,
-			isRoot,
-			parentItem,
-			isExpanded,
-			isCollapsed,
-			toggleSubitems,
-			handleSelectChapter,
-			TocBranch,
-		};
+	// Build <wa-tree-item> nodes recursively in plain DOM, then let Petite-Vue bind
+	// only leaf/click handlers
+	function createTocItem(item) {
+		const el = document.createElement("wa-tree-item");
+		if (item._expanded) el.expanded = true;
+		el.id = item.href;
+
+		const chapterTitleEl = document.createElement("span");
+		chapterTitleEl.className = "chapter-url";
+		chapterTitleEl.textContent = item.label;
+		el.appendChild(chapterTitleEl);
+
+		if (Array.isArray(item.subitems) && item.subitems.length > 0) {
+			for (const child of item.subitems) {
+				el.appendChild(createTocItem(child));
+			}
+		}
+		return el;
 	}
 
 	const toc = await book.loaded.navigation;
-	state.chapters = collectToc(toc);
+	const chapters = collectToc(toc);
+
+	function mountTocTree(treeEl) {
+		treeEl.addEventListener("wa-selection-change", (e) => {
+			const tocHref = e.detail.selection.at(0)?.id;
+			handleSelectChapter(tocHref);
+		});
+
+		const nodes = chapters.map(createTocItem);
+		treeEl.replaceChildren(...nodes);
+	}
 
 	return {
 		// toc-button
@@ -63,13 +60,19 @@ export async function createTOCScope(ctx, { book }) {
 		toggleTOC: () => {
 			state.isTOCOpen = !state.isTOCOpen;
 			readerStore.sideToc = state.isTOCOpen;
+
+			// 隐藏 TOC 边栏: ebook page size 改变 -> epub.js 重新计算 page size 并设置 width/padding
+			// 所以等价于整个 page 重新显示
+			setTimeout(() => {
+				readerStore.force_chapterFullyDisplayed();
+			}, 50);
 		},
 
-		// toc-side
+		// toc-tree
 		get chapters() {
-			return state.chapters;
+			return chapters;
 		},
-		TocBranch,
+		mountTocTree,
 	};
 }
 
@@ -80,9 +83,7 @@ function collectToc(toc) {
 	return [];
 }
 
-async function displayChapter(book, tocItem) {
-	const tocHref = tocItem.bind;
-
+async function displayChapter(book, tocHref) {
 	// 跳转到上一次阅读的 chapter
 	const loc = Location.getCurrentLocation(tocHref, localStorage);
 

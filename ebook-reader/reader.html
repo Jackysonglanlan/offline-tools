@@ -1,6 +1,6 @@
 <!-- biome-ignore-all lint/a11y/useButtonType: <explanation> -->
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="wa-dark">
 
 <head>
   <meta charset="UTF-8">
@@ -39,44 +39,17 @@
 
   <header></header>
 
-  <main id="main" :class="{'toc-on': isTOCOpen, 'with-animation': isTOCOpen}" v-scope>
+  <main id="main" :class="{'toc-on': isTOCOpen}" v-scope>
+    <!-- TOC tree -->
     <div class="toc-side" id="toc-side">
       <div class="toc">
         <div class="toc-head">Table of Contents</div>
-        <!-- chapters 来自 epub.js book 的 getToc() -->
-        <template v-if="chapters.length > 0">
-          <!-- 1. Entry point: render root chapters -->
-          <!--    clone #toc-branch-template and bind it to a scope whose items is the top-level chapters array -->
-          <!--
-               A child v-scope in Petite-Vue inherits from its parent scope, so putting TocBranch on the outer state makes it available everywhere
-               without re-attaching it manually
-          -->
-          <div v-scope="TocBranch(chapters, true, null)"></div>
-        </template>
+        <wa-tree style="--indent-guide-width: 1px;" v-if="chapters.length > 0" @vue:mounted="mountTocTree($el)">
+        </wa-tree>
       </div>
     </div>
 
-    <!-- 2. Recursive branch template: Reusable template for one level of the tree -->
-    <template id="toc-branch-template">
-      <ul class="chapter-list" :class="[
-      isRoot ? 'root-list' : '',
-      !isRoot && isCollapsed(parentItem) ? 'collapse' : 'expand'
-    ]" :style="{ height: !isRoot && isCollapsed(parentItem) ? '0' : '' }">
-        <!-- renders one <li class="chapter-list-item"> per chapter. -->
-        <li v-for="item in items" :key="item.id || (item.href + item.label)" class="chapter-list-item">
-          <div class="item-content">
-            <i v-if="item.subitems && item.subitems.length > 0" class="item-mark" :class="isExpanded(item) ? 'expand' : 'collapse'" @click.stop="toggleSubitems(item)"></i>
-            <i v-else class="item-mark"></i>
-            <a class="chapter-url" :href="item.href" @click.prevent="handleSelectChapter(item)">{{ item.label }}</a>
-          </div>
-
-          <!-- 3. Recursive step: same template, next nesting level -->
-          <!-- item.subitems 是 epub.js TOC 对象提供的，如果有 sub chapter，则 subitems 有值，v-if = true 引发下一轮递归: 执行 template -->
-          <div v-if="item.subitems && item.subitems.length > 0" v-scope="TocBranch(item.subitems, false, item)"></div>
-        </li>
-      </ul>
-    </template>
-
+    <!-- TOC button -->
     <div class="main">
       <div class="toc-button" @click="toggleTOC()">
         <svg viewBox="0 0 1490 1024" width="16" height="16">
@@ -149,22 +122,6 @@
   </div>
   <div class="book-mark-overlay"></div>
 
-
-  <!--select menu-->
-  <div class="select-menu" id="select-menu">
-    <div class="ann-color-bar" title="add highlight">
-      <span class="ann-color hl-red bg-red"></span>
-      <span class="ann-color hl-orange bg-yellow"></span>
-      <span class="ann-color hl-green bg-green"></span>
-      <span class="ann-color hl-blue bg-blue"></span>
-      <span class="ann-color hl-yellow bg-orange"></span>
-    </div>
-    <div class="divider"></div>
-    <div class="menu-item delete-hl" title="delete highlight/underline">Delete</div>
-    <div class="menu-item copy-text" title="copy text">Copy</div>
-  </div>
-
-
   <script type="text/javascript" src="js/vendor/epub/jszip.min.js"></script>
   <script type="text/javascript" src="js/vendor/epub/epub.min.js"></script>
   <script type="text/javascript" src="js/vendor/sanctuary@3.1.0.js"></script>
@@ -183,6 +140,7 @@
       pretite-vue: https://github.com/vuejs/petite-vue
       immer: https://immerjs.github.io/immer/
       sanctuary: https://github.com/sanctuary-js/sanctuary
+      webawesome: https://webawesome.com/docs
 
     Tips:
       下面的 imports "immer"/"sanctuary" 模拟 node 的 ESM import，让 browser 使用的 js 文件可以像在

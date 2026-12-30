@@ -25,7 +25,7 @@
 
   <wa-card class="card-header">
     <div slot="header">
-      <a href="https://webawesome.com/docs/components/wa-button">https://webawesome.com/docs/components/wa-button/</a>
+      <a href="https://webawesome.com/docs/components/button">https://webawesome.com/docs/components/button/</a>
     </div>
     <div class="wa-cluster wa-gap-2xs">
       <wa-button variant="neutral">Neutral</wa-button>
@@ -33,6 +33,45 @@
       <wa-button variant="success">Success</wa-button>
       <wa-button variant="warning">Warning</wa-button>
       <wa-button variant="danger">Danger</wa-button>
+    </div>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/popover">https://webawesome.com/docs/components/popover/</a>
+    </div>
+    <wa-button appearance="filled" id="popover__max-width">Toggle me</wa-button>
+    <wa-popover for="popover__max-width" style="--max-width: 160px;">
+      Popovers will usually grow to be much wider, but this one has a custom max width that forces text to wrap.
+    </wa-popover>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/components/dialog">https://webawesome.com/docs/components/dialog/</a>
+    </div>
+    <div class="wa-cluster wa-gap-2xs">
+      <wa-dialog label="Dialog" class="dialog-deny-close">
+        This dialog will only close when you click the button below.
+        <wa-button slot="footer" variant="brand" data-dialog="close">Only this button will close it</wa-button>
+      </wa-dialog>
+
+      <wa-button appearance="filled">Open Dialog</wa-button>
+
+      <script>
+      const dialog = document.querySelector('.dialog-deny-close');
+      const openButton = dialog.nextElementSibling;
+      const closeButton = dialog.querySelector('wa-button[slot="footer"]');
+
+      openButton.addEventListener('click', () => (dialog.open = true));
+
+      // Prevent the dialog from closing unless the close button was clicked
+      dialog.addEventListener('wa-hide', event => {
+        if (event.detail.source !== closeButton) {
+          event.preventDefault();
+        }
+      });
+      </script>
     </div>
   </wa-card>
 
@@ -185,9 +224,9 @@
 
     <script>
     const drawer = document.querySelector('.drawer-light-dismiss');
-    const openButton = drawer.nextElementSibling;
+    const drawerButton = drawer.nextElementSibling;
 
-    openButton.addEventListener('click', () => (drawer.open = true));
+    drawerButton.addEventListener('click', () => (drawer.open = true));
     </script>
   </wa-card>
 

@@ -1,40 +1,35 @@
 /* layout */
 
 .container {
-  width: 75%;
-  margin: auto;
+	width: 75%;
+	margin: auto;
 }
 
 .left {
-  float: left;
+	float: left;
 }
 
 .right {
-  float: right;
+	float: right;
 }
 
 .clear:before,
 .clear:after {
-  content: '';
-  display: table;
-  clear: both;
+	content: "";
+	display: table;
+	clear: both;
 }
 
 /* other */
 
 .disable-select {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  -moz-user-select: none;
-  -ms-user-select: none;
-  user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
 }
 
 .hidden {
-  display: none;
-}
-
-.divider {
-  height: 1px;
-  background-color: #e0e0e0;
+	display: none;
 }

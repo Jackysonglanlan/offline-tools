@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="wa-dark">
 
 <head>
   <meta charset="UTF-8">
@@ -48,18 +48,23 @@
           </label>
         </li>
       </ul>
-      <div style="text-align: center;">
-        firefox must turn <code>about:config</code> &gt;&gt; <code>security.fileuri.strict_origin_policy = false</code> to get this to work
+
+    </nav>
+  </header>
+
+  <main>
+    <div style="margin: 10px 0; display: flex; justify-content: center;">
+      <wa-toast-item variant="warning" duration="0">
+        <wa-icon slot="icon" name="circle-exclamation"></wa-icon>
+        firefox must turn <code>about:config</code> &gt;&gt; <code>security.fileuri.strict_origin_policy = false</code> to get Jacky's Reader to work.
         <!--
         因为使用了 localStorage，在默认安全模式下，fixfox 禁止 file:/// url 使用它，所以要么降低安全水平，要么启动一个 http server
 
         localStorage is scoped to a web origin (scheme + host + port, such as http://localhost:8000). Local file:/// URLs have no host or port, so browsers treat them as an opaque or isolated null origin — and in Firefox, localStorage is restricted/isolated on file:// documents (and can throw a SecurityError or behave inconsistently across file paths) to prevent local HTML files from reading or persisting data across the local filesystem
         -->
-      </div>
-    </nav>
-  </header>
+      </wa-toast-item>
+    </div>
 
-  <main>
     <div id="welcome" class="welcome" v-scope :class="{hidden: !isVisible}">
       <div class="welcome-info">
         <p>There is no book here ~</p>

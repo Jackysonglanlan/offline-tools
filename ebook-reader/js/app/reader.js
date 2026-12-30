@@ -8,29 +8,31 @@ import Debouncer from "@/app/utils/debouncer.js";
 import EPubHooks from "../epub/hooks.js";
 import BookDB from "./common/BookDB.js";
 
-let copyText = ""; // 复制的文本内容
-
+// WARNING: 原作者代码，作用不明
+//
+// let copyText = ""; // 复制的文本内容
+//
 // 解决复制粘贴问题的 hack
-function fixCopyPaste(document) {
-	document.addEventListener("keydown", (e) => {
-		var key = e.keyCode || e.which;
-		if (key === 67 && e.ctrlKey) {
-			document.execCommand("copy", false, null);
-		}
-	});
-
-	// 解决复制粘贴问题的 hack
-	document.addEventListener("copy", (e) => {
-		const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
-
-		copyText =
-			iframe.contentDocument.getSelection().toString() ||
-			document.getSelection().toString();
-		e.clipboardData.setData("text/plain", copyText);
-		e.preventDefault(); // We want our data, not data from any selection, to be written to the clipboard
-	});
-}
-fixCopyPaste(document);
+// function fixCopyPaste(document) {
+// 	document.addEventListener("keydown", (e) => {
+// 		var key = e.keyCode || e.which;
+// 		if (key === 67 && e.ctrlKey) {
+// 			document.execCommand("copy", false, null);
+// 		}
+// 	});
+//
+// 	// 解决复制粘贴问题的 hack
+// 	document.addEventListener("copy", (e) => {
+// 		const iframe = $$(".view-container").getElementsByTagName("iframe")[0];
+//
+// 		copyText =
+// 			iframe.contentDocument.getSelection().toString() ||
+// 			document.getSelection().toString();
+// 		e.clipboardData.setData("text/plain", copyText);
+// 		e.preventDefault(); // We want our data, not data from any selection, to be written to the clipboard
+// 	});
+// }
+// fixCopyPaste(document);
 
 async function beforeBookOpened(ctx) {
 	EPubHooks.init();

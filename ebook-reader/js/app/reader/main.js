@@ -3,16 +3,16 @@ import { createTOCScope } from "@/app/reader/toc.js";
 
 export async function mountMain(ctx, book) {
 	const tocScope = await createTOCScope(ctx, { book });
-	const pScope = await paginationScope(ctx, book);
+	const tocApp = createApp(tocScope);
+	tocApp.mount("#main");
 
-	const app = createApp({
-		...tocScope,
-		...pScope,
-	});
-	app.mount("#main");
+	const pScope = await paginationScope(ctx, book);
+	const pApp = createApp(pScope);
+	pApp.mount("#main");
 
 	ctx.onDispose(() => {
-		app.unmount();
+		tocApp.unmount();
+		pApp.unmount();
 	});
 }
 
