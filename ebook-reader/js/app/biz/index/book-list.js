@@ -2,7 +2,7 @@ import { reactive } from "@vue/petite-vue";
 
 export function createBookListScope(
 	ctx,
-	{ onOpenBook, onEditBook, onDeleteBook } = {},
+	{ onOpenBook, onEditBook, onDeleteBookConfirm, onDeleteBook } = {},
 ) {
 	const state = reactive({
 		books: [],
@@ -47,9 +47,9 @@ export function createBookListScope(
 			book,
 			onOpen: (item) => onOpenBook?.(item),
 			onEdit: (item) => onEditBook?.(item),
+			onDeleteBookConfirm: (item) => onDeleteBookConfirm?.(item),
 			onDelete: (item) => {
-				removeBook(item.key);
-				onDeleteBook?.(item, state.books.length === 0);
+				onDeleteBook?.(item);
 			},
 		};
 	}

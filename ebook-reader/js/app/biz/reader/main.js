@@ -37,16 +37,13 @@ import EPubHooks from "@/epub/hooks.js";
 
 async function mountMain(ctx, book) {
 	const tocScope = await createTOCScope(ctx, { book });
-	const tocApp = createApp(tocScope);
-	tocApp.mount("#main");
-
 	const pScope = await paginationScope(ctx, book);
-	const pApp = createApp(pScope);
-	pApp.mount("#main");
+
+	const app = createApp({ ...pScope, ...tocScope });
+	app.mount("#main");
 
 	ctx.onDispose(() => {
-		tocApp.unmount();
-		pApp.unmount();
+		app.unmount();
 	});
 }
 

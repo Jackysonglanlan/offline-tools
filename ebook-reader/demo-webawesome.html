@@ -11,7 +11,7 @@
     html.wa-dark {
         color-scheme: dark;
       }
-    </style>
+  </style>
   <script type="module">
     import { setBasePath } from "./ui-component/webawesome.js";
 
@@ -34,6 +34,178 @@
       <wa-button variant="warning">Warning</wa-button>
       <wa-button variant="danger">Danger</wa-button>
     </div>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/utilities/grid/">https://webawesome.com/docs/utilities/grid/</a>
+    </div>
+    <wa-tab-group placement="start" style="width: 400px;">
+      <wa-tab panel="column-size">column-size</wa-tab>
+      <wa-tab panel="gap">gap</wa-tab>
+      <wa-tab panel="span">span</wa-tab>
+
+      <wa-tab-panel name="column-size" active>
+        <div class="wa-stack">
+          <div class="wa-grid" style="--min-column-size: 50px;">
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-grid" style="--min-column-size: 1rem;">
+            <div></div>
+            <div></div>
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+      </wa-tab-panel>
+      <wa-tab-panel name="gap">
+        <div class="wa-stack">
+          <div class="wa-grid wa-gap-2xs">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-grid wa-gap-2xl">
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+      </wa-tab-panel>
+      <wa-tab-panel name="span">
+        <div class="wa-grid" style="--min-column-size: 4rem;">
+          <div></div>
+          <div></div>
+          <div class="wa-span-grid"></div>
+          <div></div>
+          <div></div>
+        </div>
+      </wa-tab-panel>
+    </wa-tab-group>
+    <style>
+    [class*='wa-grid'] div:empty {
+      background-color: blue;
+      border-radius: 10px;
+      min-block-size: 2rem;
+      min-inline-size: 2rem;
+    }
+    </style>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/utilities/Split/">https://webawesome.com/docs/utilities/Split/</a>
+    </div>
+    <wa-tab-group placement="start" style="width: 400px;">
+      <wa-tab panel="Direction">Direction</wa-tab>
+      <wa-tab panel="align-items">align-items</wa-tab>
+
+      <wa-tab-panel name="Direction" active>
+        <div class="wa-flank wa-align-items-start" style="block-size: 4rem;">
+          <div class="wa-split:column" style="border-style: dotted;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-split:row" style="border-style: dotted;">
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+      </wa-tab-panel>
+      <wa-tab-panel name="align-items">
+        <div class="wa-stack">
+          <div class="wa-split wa-align-items-start" style="height: 2rem;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-split wa-align-items-end" style="height: 2rem;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-split wa-align-items-center" style="height: 2rem;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-split wa-align-items-stretch" style="height: 4rem;">
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+      </wa-tab-panel>
+    </wa-tab-group>
+    <style>
+    [class*='wa-split'] div:empty {
+      background-color: blue;
+      border-radius: 10px;
+      min-block-size: 2rem;
+      min-inline-size: 2rem;
+    }
+    </style>
+  </wa-card>
+
+  <wa-card class="card-header">
+    <div slot="header">
+      <a href="https://webawesome.com/docs/utilities/Flank/">https://webawesome.com/docs/utilities/Flank/</a>
+    </div>
+    <wa-tab-group placement="start" style="width: 400px;">
+      <wa-tab panel="Position">Position</wa-tab>
+      <wa-tab panel="Size">Size</wa-tab>
+      <wa-tab panel="align-items">align-items</wa-tab>
+
+      <wa-tab-panel name="Position" active>
+        <div class="wa-stack">
+          <div class="wa-flank:start">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-flank:end">
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+      </wa-tab-panel>
+      <wa-tab-panel name="Size">
+        <div class="wa-stack">
+          <div class="wa-flank" style="--flank-size: 50px;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-flank" style="--flank-size: 2rem;">
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+      </wa-tab-panel>
+      <wa-tab-panel name="align-items">
+        <div class="wa-stack">
+          <div class="wa-flank wa-align-items-start" style="min-height: 3rem; border-style: dotted;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-flank wa-align-items-end" style="min-height: 3rem; border-style: dotted;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-flank wa-align-items-center" style="min-height: 3rem; border-style: dotted;">
+            <div></div>
+            <div></div>
+          </div>
+          <div class="wa-flank wa-align-items-stretch" style="min-height: 3rem; border-style: dotted;">
+            <div></div>
+            <div></div>
+          </div>
+        </div>
+      </wa-tab-panel>
+    </wa-tab-group>
+    <style>
+    [class*='wa-flank'] div:empty {
+      background-color: blue;
+      border-radius: 10px;
+      min-block-size: 2rem;
+      min-inline-size: 2rem;
+    }
+    </style>
   </wa-card>
 
   <wa-card class="card-header">

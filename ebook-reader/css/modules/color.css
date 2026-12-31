@@ -39,6 +39,12 @@
 	color: #f5ad8a;
 }
 
+.text-warning {
+	color: red;
+	font-weight: bolder;
+	margin: 5px 0;
+}
+
 .bg-red {
 	background-color: #ffba84;
 }

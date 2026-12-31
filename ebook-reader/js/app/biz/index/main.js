@@ -5,11 +5,10 @@ import { removeBookMarks } from "@/app/biz/reader/toolbar/book-mark.js";
 import bookDB from "@/app/common/bookDB.js";
 import { Location } from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
-import { createBookEditModal } from "@/app/ui/modules/book-edit-modal/scope.js";
 
 function mountAddBookBtn(ctx) {
 	const app = createAddBookApp(ctx, {
-		onBookAdded: (book) => bookList.insertBook(book),
+		onBookAdded: (book) => bookListScope.insertBook(book),
 	});
 
 	app.mount("#add-book");
@@ -19,23 +18,26 @@ function mountAddBookBtn(ctx) {
 	});
 }
 
-let bookEditModal;
+let bookEditScope;
 async function mountBookEditModal(ctx) {
-	bookEditModal = await createBookEditModal(ctx, {
-		onSaveMeta: async ({ name, author, bookKey }) => {
+	bookEditScope = reactive({
+		book: {},
+		onSaveMeta: async (book) => {
 			await bookDB.open();
+
+			const { name, author, key } = book;
 
 			try {
 				// book 为 indexedDB 中的 Book 对象
-				const book = await bookDB.getBook(bookKey);
-				book.name = name;
-				book.author = author;
+				const bookInDB = await bookDB.getBook(key);
+				bookInDB.name = name;
+				bookInDB.author = author;
 
 				// 更新 db
-				await bookDB.updateBook(book);
+				await bookDB.updateBook(bookInDB);
 
 				// ui model
-				bookList.updateBook(bookKey, book);
+				bookListScope.updateBook(key, bookInDB);
 
 				console.log("更新书籍信息成功");
 			} catch (e) {
@@ -45,29 +47,21 @@ async function mountBookEditModal(ctx) {
 		},
 	});
 
-	const app = createApp({
-		bookEditModal,
-	});
+	const app = createApp(bookEditScope);
 
-	app.mount("#book-edit-modal");
+	app.mount("#book-edit");
 
 	ctx.onDispose(() => {
 		app.unmount();
 	});
 }
 
-let bookList;
+let bookListScope;
 async function mountBookCardList(ctx) {
-	bookList = createBookListScope(ctx, {
-		onOpenBook(book) {
-			localStorage.setItem("reading", book.key); // 更改阅读信息的存储位置
-			location.href = "reader.html";
-		},
-		onEditBook(book) {
-			bookEditModal.open(book);
-		},
-		async onDeleteBook(book, isEmpty) {
-			welcomeScope.isVisible = isEmpty;
+	const bookDeleteScope = reactive({
+		book: null,
+		async onDeleteBook(book) {
+			welcomeScope.isVisible = bookListScope.state.books.length === 0;
 
 			// delete book from storage
 			await bookDB.open();
@@ -79,6 +73,7 @@ async function mountBookCardList(ctx) {
 				removeBookMarks(key);
 				Location.clear(key); // 删除阅读进度信息
 
+				bookListScope.removeBook(book.key);
 				console.log("书籍已删除:", book);
 			} catch (e) {
 				alert("删除书籍失败，请刷新重试");
@@ -87,12 +82,30 @@ async function mountBookCardList(ctx) {
 		},
 	});
 
-	const app = createApp(bookList.state);
+	bookListScope = createBookListScope(ctx, {
+		onOpenBook(book) {
+			localStorage.setItem("reading", book.key); // 更改阅读信息的存储位置
+			location.href = "reader.html";
+		},
+		onEditBook(book) {
+			bookEditScope.book = book;
+			$$("#book-edit").open = true;
+		},
+		onDeleteBookConfirm(book) {
+			bookDeleteScope.book = book;
+			$$("#book-delete").open = true;
+		},
+	});
 
-	app.mount("#book-list");
+	const bookListApp = createApp(bookListScope.state);
+	bookListApp.mount("#book-list");
+
+	const deleteBookApp = createApp(bookDeleteScope);
+	deleteBookApp.mount("#book-delete");
 
 	ctx.onDispose(() => {
-		app.unmount();
+		bookListApp.unmount();
+		deleteBookApp.unmount();
 	});
 }
 
@@ -133,7 +146,7 @@ async function loadAllBooksFromDB(bookDB) {
 			return keyA - keyB;
 		});
 
-		books.forEach(bookList.insertBook);
+		books.forEach(bookListScope.insertBook);
 	} catch (e) {
 		alert("获取书籍信息失败，请尝试刷新页面");
 		console.error(e);

@@ -30,6 +30,23 @@
     <div v-scope="bookEditModal.scope()"></div>
   </div>
 
+  <wa-dialog label="Delete Book" id="book-delete" v-scope>
+    <p class="text-warning">
+      {{book?.name}}
+    </p>
+    <wa-button slot="footer" variant="danger" data-dialog="close" @click="onDeleteBook(book)">Confirm</wa-button>
+    <wa-button slot="footer" variant="brand" data-dialog="close">No</wa-button>
+  </wa-dialog>
+
+  <wa-dialog label="Edit Book" id="book-edit" v-scope>
+    <wa-input label="Name" v-model="book.name"></wa-input>
+    <br />
+    <wa-input label="Author" v-model="book.author"></wa-input>
+
+    <wa-button slot="footer" variant="brand" data-dialog="close" @click="onSaveMeta(book)">Save</wa-button>
+    <wa-button slot="footer" variant="brand" data-dialog="close">Cancel</wa-button>
+  </wa-dialog>
+
   <header class="fixed-navbar">
     <nav class="navbar">
       <ul class="container">
@@ -83,7 +100,7 @@
         </div>
         <div class="mask-content" @click.stop="onOpen(book)">
           <div class="mak-top clear">
-            <i class="icon-delete right" title="delete" @click.stop="onDelete(book)"></i>
+            <i class="icon-delete right" title="delete" @click.stop="onDeleteBookConfirm(book)"></i>
             <i class="icon-edit right modal-trigger" modal-target="edit-book-info" title="edit title and author" @click.stop="onEdit(book)"></i>
           </div>
         </div>
@@ -95,7 +112,6 @@
         </div>
       </div>
     </template>
-
   </main>
 
   <script type="text/javascript" src="js/vendor/epub/jszip.min.js"></script>

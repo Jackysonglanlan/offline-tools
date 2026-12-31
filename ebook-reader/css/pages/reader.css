@@ -51,17 +51,6 @@ iframe {
 	display: none;
 }
 
-.toc-side::-webkit-scrollbar-track {
-	/* 外层轨道 */
-	background-color: #c7c9ca;
-}
-
-.toc-side::-webkit-scrollbar-thumb {
-	/* 滚动块 */
-	background-color: #726e6b;
-	border-radius: 8px;
-}
-
 .toc {
 	height: 100.1%; /* 展示滚动条 */
 }
