@@ -1,5 +1,5 @@
-import UIUtils from "@/app/reader/ui-mutators/utils.js";
-import utils from "@/app/reader/utils.js";
+import UIUtils from "@/app/biz/reader/ui-mutators/utils.js";
+import utils from "@/app/biz/reader/utils.js";
 import { activeBook, readerStore } from "@/app/state/reader-store.js";
 import { watch } from "@/app/state/watch.js";
 

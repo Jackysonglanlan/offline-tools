@@ -1,6 +1,6 @@
 import { createApp, reactive } from "@vue/petite-vue";
-import UIUtils from "@/app/reader/ui-mutators/utils.js";
-import utils from "@/app/reader/utils.js";
+import UIUtils from "@/app/biz/reader/ui-mutators/utils.js";
+import utils from "@/app/biz/reader/utils.js";
 import { createModal } from "../modal/scope.js";
 import { injectColorPicker } from "./colorpicker.js";
 

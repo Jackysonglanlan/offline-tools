@@ -1,13 +1,13 @@
 import { createApp, reactive } from "@vue/petite-vue";
+import { createAddBookApp } from "@/app/biz/index/add-book.js";
+import { createBookListScope } from "@/app/biz/index/book-list.js";
+import { removeBookMarks } from "@/app/biz/reader/toolbar/book-mark.js";
 import bookDB from "@/app/common/bookDB.js";
 import { Location } from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
-import { createAddBookApp } from "@/app/index/add-book.js";
-import { createBookListScope } from "@/app/index/book-list.js";
-import { removeBookMarks } from "@/app/reader/toolbar/book-mark.js";
 import { createBookEditModal } from "@/app/ui/modules/book-edit-modal/scope.js";
 
-function _initAddBookBtn(ctx) {
+function mountAddBookBtn(ctx) {
 	const app = createAddBookApp(ctx, {
 		onBookAdded: (book) => bookList.insertBook(book),
 	});
@@ -20,7 +20,7 @@ function _initAddBookBtn(ctx) {
 }
 
 let bookEditModal;
-async function _initBookInfoModal(ctx) {
+async function mountBookEditModal(ctx) {
 	bookEditModal = await createBookEditModal(ctx, {
 		onSaveMeta: async ({ name, author, bookKey }) => {
 			await bookDB.open();
@@ -57,7 +57,7 @@ async function _initBookInfoModal(ctx) {
 }
 
 let bookList;
-async function _initBookList(ctx) {
+async function mountBookCardList(ctx) {
 	bookList = createBookListScope(ctx, {
 		onOpenBook(book) {
 			localStorage.setItem("reading", book.key); // 更改阅读信息的存储位置
@@ -114,10 +114,10 @@ function _initWelcomePanel(ctx) {
 
 async function loadAllBooksFromDB(bookDB) {
 	const ctx = createAppContext();
-	_initAddBookBtn(ctx);
+	mountAddBookBtn(ctx);
 
-	await _initBookInfoModal(ctx);
-	await _initBookList(ctx);
+	await mountBookEditModal(ctx);
+	await mountBookCardList(ctx);
 	_initWelcomePanel(ctx);
 
 	await bookDB.open();

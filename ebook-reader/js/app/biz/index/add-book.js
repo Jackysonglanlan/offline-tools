@@ -1,6 +1,6 @@
 import { createApp } from "@vue/petite-vue";
+import { extractCoverUrl } from "@/app/biz/index/book-cover.js";
 import bookDB from "@/app/common/bookDB.js";
-import { extractCoverUrl } from "@/app/index/cover.js";
 
 // epub file as a book object, will be saved to indexedDB
 //

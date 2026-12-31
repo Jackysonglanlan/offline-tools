@@ -1,4 +1,4 @@
-import utils from "@/app/reader/utils.js";
+import utils from "@/app/biz/reader/utils.js";
 import { getDefaultSettings } from "@/app/state/reader-store.js";
 
 // TODO: change to EBookUIMutator

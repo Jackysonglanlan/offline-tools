@@ -1,6 +1,6 @@
 import { createApp, reactive } from "@vue/petite-vue";
-import { State as TOCState } from "@/app/reader/toc.js";
-import utils from "@/app/reader/utils.js";
+import { State as TOCState } from "@/app/biz/reader/toc.js";
+import utils from "@/app/biz/reader/utils.js";
 import { createBookMarkEditModal } from "@/app/ui/modules/book-mark-edit-modal/scope.js";
 
 export async function mountBookMark(

@@ -1,5 +1,5 @@
 import { createApp, reactive } from "@vue/petite-vue";
-import QiuTab from "@/app/reader/toolbar/tab.js";
+import QiuTab from "@/app/biz/reader/toolbar/tab.js";
 import { getDefaultSettings, readerStore } from "@/app/state/reader-store.js";
 import { createSettingsModal } from "@/app/ui/modules/settings-modal/scope.js";
 

@@ -1,4 +1,4 @@
-import QiuDrag from "@/app/reader/toolbar/drag.js";
+import QiuDrag from "@/app/biz/reader/toolbar/drag.js";
 
 // tool-bar itself
 

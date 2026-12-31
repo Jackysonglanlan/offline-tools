@@ -1,9 +1,9 @@
-import { mountBookMark } from "@/app/reader/toolbar/book-mark.js";
-import { mountExitBtn } from "@/app/reader/toolbar/exit.js";
-import { mountFullScreenButton } from "@/app/reader/toolbar/full-screen.js";
-import MainBody from "@/app/reader/toolbar/main.js";
-import { mountSettingsPanel } from "@/app/reader/toolbar/setting-panel.js";
-import { loadUiMutators } from "@/app/reader/ui-mutators/bootstrap.js";
+import { mountBookMark } from "@/app/biz/reader/toolbar/book-mark.js";
+import { mountExitBtn } from "@/app/biz/reader/toolbar/exit.js";
+import { mountFullScreenButton } from "@/app/biz/reader/toolbar/full-screen.js";
+import MainBody from "@/app/biz/reader/toolbar/main.js";
+import { mountSettingsPanel } from "@/app/biz/reader/toolbar/setting-panel.js";
+import { loadUiMutators } from "@/app/biz/reader/ui-mutators/bootstrap.js";
 import { mountColorPanel } from "@/app/ui/modules/color-panel/scope.js";
 
 function Toolbar() {}

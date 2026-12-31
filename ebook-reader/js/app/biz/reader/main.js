@@ -1,12 +1,13 @@
+import { createApp, reactive } from "@vue/petite-vue";
+import { createTOCScope } from "@/app/biz/reader/toc.js";
+import Toolbar from "@/app/biz/reader/toolbar/index.js";
+import utils from "@/app/biz/reader/utils.js";
+import BookDB from "@/app/common/BookDB.js";
 import { Location } from "@/app/common/location.js";
 import { createAppContext } from "@/app/context.js";
-import { mountMain } from "@/app/reader/main.js";
-import Toolbar from "@/app/reader/toolbar/index.js";
-import utils from "@/app/reader/utils.js";
 import { activeBook, openBook, readerStore } from "@/app/state/reader-store.js";
 import Debouncer from "@/app/utils/debouncer.js";
-import EPubHooks from "../epub/hooks.js";
-import BookDB from "./common/BookDB.js";
+import EPubHooks from "@/epub/hooks.js";
 
 // WARNING: 原作者代码，作用不明
 //
@@ -33,6 +34,39 @@ import BookDB from "./common/BookDB.js";
 // 	});
 // }
 // fixCopyPaste(document);
+
+async function mountMain(ctx, book) {
+	const tocScope = await createTOCScope(ctx, { book });
+	const tocApp = createApp(tocScope);
+	tocApp.mount("#main");
+
+	const pScope = await paginationScope(ctx, book);
+	const pApp = createApp(pScope);
+	pApp.mount("#main");
+
+	ctx.onDispose(() => {
+		tocApp.unmount();
+		pApp.unmount();
+	});
+}
+
+function paginationScope(ctx, book) {
+	return {
+		async prevPage() {
+			const ret = await book.rendition.prev();
+			if (!ret) {
+				alert("没有上一章了~");
+				return;
+			}
+		},
+		async nextPage() {
+			const ret = await book.rendition.next();
+			if (!ret) {
+				alert("没有下一章了~");
+			}
+		},
+	};
+}
 
 async function beforeBookOpened(ctx) {
 	EPubHooks.init();
