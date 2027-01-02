@@ -159,7 +159,7 @@ iframe {
 	position: absolute;
 	right: 0; /* todo 位置应与样式分离 */
 	bottom: 40px;
-	width: 300px; /* todo 未指定width的bug*/
+	width: 260px; /* 硬编码，和 biz/reader/toolbar/main.js 的 mouseout 事件耦合，需要同时修改 */
 	height: 40px;
 	padding: 0 10px;
 	border-radius: 4px;

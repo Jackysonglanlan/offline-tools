@@ -47,7 +47,7 @@ MainBody.init = () => {
 						);
 						if (left >= maxLeft)
 							// 解决拖太快的bug（鼠标移出两秒后，若元素仍然在需要用transform隐藏的范围内，则使用transform隐藏）
-							bar.style.transform = "translateX(250px)"; // todo 自动计算宽度
+							bar.style.transform = "translateX(210px)"; // todo 自动计算宽度
 						bar.style.opacity = ".2";
 					}
 				}, 2000); // 鼠标移出两秒后，若tool-bar的data-hide属性仍然为true，则隐藏

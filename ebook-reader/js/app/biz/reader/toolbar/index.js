@@ -4,7 +4,6 @@ import { mountFullScreenButton } from "@/app/biz/reader/toolbar/full-screen.js";
 import MainBody from "@/app/biz/reader/toolbar/main.js";
 import { mountSettingsPanel } from "@/app/biz/reader/toolbar/setting-panel.js";
 import { loadUiMutators } from "@/app/biz/reader/ui-mutators/bootstrap.js";
-import { mountColorPanel } from "@/app/ui/modules/color-panel/scope.js";
 
 function Toolbar() {}
 
@@ -23,7 +22,6 @@ Toolbar.init = async (ctx, book) => {
 
 	mountExitBtn("#exit", null, ctx);
 	mountFullScreenButton("#full-screen", null, ctx);
-	mountColorPanel("#color-panel", "#color-panel-modal", ctx, null);
 
 	await mountSettingsPanel("#setting", "#settings-modal-root", ctx, null);
 
